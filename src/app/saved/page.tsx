@@ -47,22 +47,21 @@ export default function SavedIdeasPage() {
 
                 const snapshot = await getDocs(q);
                 const ideasData: Idea[] = [];
+                for (let offset = 0; offset < snapshot.docs.length; offset += 10) {
+                    const batch = await Promise.all(snapshot.docs.slice(offset, offset + 10).map(async (savedDoc) => {
+                        const ideaSnap = await getDoc(doc(db, "ideas", savedDoc.data().ideaId));
+                        if (!ideaSnap.exists()) return null;
 
-                for (const savedDoc of snapshot.docs) {
-                    const ideaId = savedDoc.data().ideaId;
-                    const ideaRef = doc(db, "ideas", ideaId);
-                    const ideaSnap = await getDoc(ideaRef);
-
-                    if (ideaSnap.exists()) {
                         const data = ideaSnap.data();
-                        ideasData.push({
+                        return {
                             id: ideaSnap.id,
                             title: data.title,
                             problem: data.problem,
                             category: data.category,
                             userId: data.userId,
-                        });
-                    }
+                        } satisfies Idea;
+                    }));
+                    ideasData.push(...batch.filter((idea): idea is Idea => idea !== null));
                 }
 
                 setSavedIdeas(ideasData);

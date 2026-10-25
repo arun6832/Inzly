@@ -1,4 +1,5 @@
 import ngeohash from "ngeohash";
+import { Timestamp } from "firebase/firestore";
 
 export const CITY_CENTERS = [
     { name: "Bangalore", lat: 12.9716, lng: 77.5946 },
@@ -68,7 +69,7 @@ export interface Problem {
     lng: number;
     city: string;
     status: 'open' | 'solved';
-    createdAt: any;
+    createdAt: Date | Timestamp | { seconds: number; nanoseconds: number } | null;
 }
 
 export interface IdeaVersion {
@@ -77,7 +78,7 @@ export interface IdeaVersion {
     titleSnapshot: string;
     descriptionSnapshot: string;
     changelog: string;
-    timestamp: any;
+    timestamp: Date | Timestamp | { seconds: number; nanoseconds: number } | null;
 }
 
 export interface MapIdea {

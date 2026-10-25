@@ -104,6 +104,7 @@ export default function SwipeCard({ idea, onSwipe, active, zIndex }: SwipeCardPr
             dragTransition={{ bounceStiffness: 300, bounceDamping: 20 }}
             onDragEnd={handleDragEnd}
             initial={active ? { scale: 1, y: 0 } : { scale: 0.95, y: 8 }}
+            data-active={active}
             animate={
                 exiting
                     ? {} // Let the imperative animate() handle exit

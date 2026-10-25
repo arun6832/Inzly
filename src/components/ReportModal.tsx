@@ -61,7 +61,7 @@ export default function ReportModal({ isOpen, onClose, onSubmit, ideaTitle }: Re
                                 </div>
                                 <div>
                                     <h3 className="text-xl font-bold text-white tracking-tight">Protect Ecosystem</h3>
-                                    <p className="text-xs text-zinc-500 font-medium">Reporting: <span className="text-white">"{ideaTitle}"</span></p>
+                                    <p className="text-xs text-zinc-500 font-medium">Reporting: <span className="text-white">“{ideaTitle}”</span></p>
                                 </div>
                             </div>
 

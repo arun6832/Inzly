@@ -14,3 +14,17 @@
     transform-box: fill-box !important;
     z-index: 1000 !important;
 }
+
+.leaflet-control-attribution {
+    margin: 0 8px 8px 0 !important;
+    padding: 4px 8px !important;
+    border: 1px solid rgba(26, 37, 32, .12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .92) !important;
+    color: #5d685f !important;
+    font: 10px/1.4 var(--font-inter), sans-serif !important;
+    box-shadow: 0 2px 9px rgba(26, 37, 32, .08);
+    backdrop-filter: blur(8px);
+}
+
+.leaflet-control-attribution a { color: #5e7820 !important; }

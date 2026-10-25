@@ -7,12 +7,17 @@ import { Button } from "@/components/ui/button";
 import { User, Check, X, MessageSquare, Clock } from "lucide-react";
 import { getOrCreateChat, sendMessage } from "@/lib/messaging";
 
+interface UserProfileSummary {
+    name?: string;
+    username?: string;
+}
+
 interface Request {
     id: string;
     requesterId: string;
     status: 'pending' | 'approved' | 'rejected';
     message: string;
-    createdAt: any;
+    createdAt: Date | { seconds: number; nanoseconds: number } | null;
     requesterName?: string;
     requesterUsername?: string;
 }
@@ -31,7 +36,7 @@ export default function TeamManagement({ ideaId, ideaTitle, creatorId }: { ideaI
                 let requesterName = "Unknown";
                 let requesterUsername = "unknown";
                 if (userDoc.exists()) {
-                    const userData = userDoc.data() as any;
+                    const userData = userDoc.data() as UserProfileSummary;
                     requesterName = userData.name || "Unknown";
                     requesterUsername = userData.username || "unknown";
                 }

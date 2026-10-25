@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface NewsItem {
     title: string;
@@ -16,25 +17,30 @@ interface NewsItem {
 export default function AINewsPage() {
     const [news, setNews] = useState<NewsItem[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         const fetchNews = async () => {
+            setLoading(true);
+            setLoadError(false);
             try {
                 // Free public RSS to JSON converter fetching live AI news from TechCrunch
                 const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://techcrunch.com/category/artificial-intelligence/feed/");
+                if (!res.ok) throw new Error("News service returned an error.");
                 const data = await res.json();
-                if (data.status === "ok") {
-                    setNews(data.items);
-                }
-            } catch (error) {
-                console.error("Failed to fetch news", error);
+                if (data.status !== "ok" || !Array.isArray(data.items)) throw new Error("News response was unavailable.");
+                setNews(data.items);
+            } catch {
+                setNews([]);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchNews();
-    }, []);
+    }, [retryCount]);
 
     const stripHtml = (html: string) => {
         const tmp = document.createElement("DIV");
@@ -67,6 +73,21 @@ export default function AINewsPage() {
                     {loading ? (
                         <div className="flex justify-center py-20">
                             <Loader2 className="w-8 h-8 text-zinc-500 animate-spin" />
+                        </div>
+                    ) : loadError ? (
+                        <div className="inzly-news-state" role="alert">
+                            <span className="inzly-news-state-mark"><RefreshCw size={20} /></span>
+                            <h2>News is taking a breather.</h2>
+                            <p>The live news feed couldn’t be reached just now. Try again in a moment.</p>
+                            <Button onClick={() => setRetryCount(value => value + 1)} className="inzly-news-retry">
+                                <RefreshCw size={15} /> Try again
+                            </Button>
+                        </div>
+                    ) : news.length === 0 ? (
+                        <div className="inzly-news-state">
+                            <span className="inzly-news-state-mark"><RefreshCw size={20} /></span>
+                            <h2>No new stories yet.</h2>
+                            <p>There are no stories in the feed at the moment. Check back soon.</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

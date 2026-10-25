@@ -207,7 +207,7 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="flex-1 min-h-screen bg-[#0B0B0F] pt-28 pb-20 px-4 sm:px-6">
+        <div className="inzly-studio flex-1 min-h-screen bg-[#0B0B0F] pt-28 pb-20 px-4 sm:px-6">
             <div className="max-w-6xl mx-auto space-y-12">
                 
                 {/* Header Section */}
@@ -215,11 +215,19 @@ export default function DashboardPage() {
                     <div className="space-y-2">
                         <div className="flex items-center gap-3 text-indigo-400">
                             <Shield className="w-5 h-5" />
-                            <span className="text-[10px] font-black uppercase tracking-[0.3em]">Architect Terminal v1.2</span>
+                            <span className="text-[10px] font-black uppercase tracking-[0.3em]">Your workspace</span>
                         </div>
                         <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">Studio.</h1>
-                        <p className="text-zinc-500 font-medium italic">Manage your innovations, teams, and high-stakes access.</p>
+                        <p className="text-zinc-500 font-medium">Your ideas, conversations, and access requests in one place.</p>
                     </div>
+                    <Link href="/create" className="inzly-studio-new"><Lightbulb className="w-4 h-4" /> Share a new idea <ArrowUpRight className="w-4 h-4" /></Link>
+                </div>
+
+                <div className="inzly-studio-stats" aria-label="Workspace overview">
+                    <div><span>YOUR IDEAS</span><strong>{myIdeas.length}</strong></div>
+                    <div><span>WAITING ON YOU</span><strong>{requests.filter(r => r.status === 'pending').length}</strong></div>
+                    <div><span>COLLABORATIONS</span><strong>{collaborations.length}</strong></div>
+                    <div><span>RECENT ACTIVITY</span><strong>{auditLogs.length}</strong></div>
                 </div>
 
                 <Tabs defaultValue="inbound" className="w-full space-y-10">

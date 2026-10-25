@@ -40,7 +40,7 @@ export default function CreateIdeaPage() {
     const [executionStatus, setExecutionStatus] = useState<ExecutionStatus>("Thinking");
     const [visibility, setVisibility] = useState<"public" | "restricted" | "investor">("public");
     const [problemId, setProblemId] = useState<string | null>(null);
-    const [problems, setProblems] = useState<any[]>([]);
+    const [problems, setProblems] = useState<Array<{ id: string; title: string; description: string }>>([]);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -61,7 +61,11 @@ export default function CreateIdeaPage() {
             try {
                 const q = query(collection(db, "problems"), orderBy("createdAt", "desc"), limit(20));
                 const snap = await getDocs(q);
-                setProblems(snap.docs.map(d => ({ id: d.id, ...d.data() } as any)));
+                setProblems(snap.docs.map((d) => ({
+                    id: d.id,
+                    title: typeof d.data().title === "string" ? d.data().title : "",
+                    description: typeof d.data().description === "string" ? d.data().description : "",
+                })));
             } catch (e) {
                 console.error("Failed to fetch problems:", e);
             }
@@ -259,7 +263,7 @@ export default function CreateIdeaPage() {
                             {mode === "idea" && (
                                 <div className="space-y-2">
                                     <Label htmlFor="visibility" className="text-zinc-400 font-medium ml-1 text-[10px] uppercase tracking-widest">Visibility</Label>
-                                    <Select value={visibility} onValueChange={(val) => setVisibility(val as any)} required>
+                                    <Select value={visibility} onValueChange={(val) => setVisibility(val as "public" | "restricted" | "investor")} required>
                                         <SelectTrigger className="w-full h-14 bg-white/[0.02] border-white/[0.05] text-white rounded-xl focus-visible:ring-indigo-500/50 px-4 text-base transition-all">
                                             <SelectValue />
                                         </SelectTrigger>

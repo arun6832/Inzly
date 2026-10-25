@@ -7,8 +7,8 @@ import SwipeCard from "@/components/SwipeCard";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import PreviewSwipeCard from "@/components/PreviewSwipeCard";
-import { PRECISE_AI_NEWS } from "@/lib/constants";
+import PublicLanding from "@/components/PublicLanding";
+import AppLoading from "@/components/AppLoading";
 interface Idea {
   id: string;
   title: string;
@@ -20,7 +20,7 @@ interface Idea {
   githubUrl?: string;
   authorUsername?: string;
   authorTrustScore?: number;
-  visibility?: string;
+  visibility?: "public" | "restricted" | "investor";
 }
 
 export default function Home() {
@@ -30,20 +30,15 @@ export default function Home() {
   const [userCount, setUserCount] = useState<number | null>(null);
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
   const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
-  const [loadingNews, setLoadingNews] = useState("");
 
   useEffect(() => {
-    setLoadingNews(PRECISE_AI_NEWS[Math.floor(Math.random() * PRECISE_AI_NEWS.length)]);
-  }, []);
-
-  useEffect(() => {
-    const startTime = Date.now();
+    let active = true;
     const fetchIdeas = async () => {
       try {
         const { where } = await import("firebase/firestore");
         const interactedIdeaIds = new Set<string>();
         
-        let finalUserMode = userMode || "explorer";
+        const finalUserMode = userMode || "explorer";
         
         if (user?.uid) {
             try {
@@ -66,33 +61,47 @@ export default function Home() {
           limit(100)
         );
         const snapshot = await getDocs(q);
-        const rawIdeas: any[] = [];
+        type FeedIdea = Idea & {
+          authorUsername?: string;
+          authorTrustScore?: number;
+          visibility?: "public" | "restricted" | "investor";
+        };
+
+        const rawIdeas: FeedIdea[] = [];
         snapshot.forEach((doc) => {
             if (!interactedIdeaIds.has(doc.id)) {
-                const data = doc.data();
-                rawIdeas.push({ id: doc.id, ...data });
+                const data = doc.data() as Partial<FeedIdea>;
+                rawIdeas.push({ id: doc.id, ...data } as FeedIdea);
             }
         });
 
+        const { doc, getDoc } = await import("firebase/firestore");
+        const authorCache = new Map<string, Promise<{ username: string; trustScore: number }>>();
         const finalIdeas = await Promise.all(rawIdeas.slice(0, 20).map(async (idea) => {
-            const { doc, getDoc } = await import("firebase/firestore");
-            const authorRef = doc(db, "users", idea.userId);
-            const authorSnap = await getDoc(authorRef);
-            const authorData = authorSnap.exists() ? authorSnap.data() : null;
-            return {
-                ...idea,
-                authorUsername: authorData?.username || "unknown",
-                authorTrustScore: authorData?.trustScore || 100
-            };
+            if (!authorCache.has(idea.userId)) {
+                authorCache.set(idea.userId, getDoc(doc(db, "users", idea.userId))
+                    .then((authorSnap) => {
+                        const authorData = authorSnap.exists() ? authorSnap.data() : null;
+                        return {
+                            username: authorData?.username || "unknown",
+                            trustScore: authorData?.trustScore || 100,
+                        };
+                    })
+                    .catch(() => ({ username: "unknown", trustScore: 100 })));
+            }
+            const author = await authorCache.get(idea.userId)!;
+            return { ...idea, authorUsername: author.username, authorTrustScore: author.trustScore };
         }));
         
-        setIdeas(finalIdeas as Idea[]);
-      } catch (err) { console.error(err); } finally {
-        const elapsed = Date.now() - startTime;
-        setTimeout(() => setLoading(false), Math.max(0, 2000 - elapsed));
+        if (active) setIdeas(finalIdeas as Idea[]);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (active) setLoading(false);
       }
     };
     fetchIdeas();
+    return () => { active = false; };
   }, [user?.uid, userMode]);
 
   useEffect(() => {
@@ -156,306 +165,15 @@ export default function Home() {
   };
 
   if (loading) {
-    return (
-      <div className="fixed inset-0 z-[100] flex flex-col justify-center items-center bg-[#050507] w-full px-4 text-center">
-        <h3 className="text-2xl sm:text-3xl font-black text-white italic max-w-xl">&ldquo;{loadingNews}&rdquo;</h3>
-        <p className="mt-8 text-[10px] text-zinc-500 font-bold uppercase tracking-[0.4em] animate-pulse">Intelligence Stream</p>
-      </div>
-    );
+    return <AppLoading label="Loading ideas" />;
   }
 
   if (!user && !loading) {
-    const previewIdea = ideas[0];
-
-    return (
-      <div className="flex-1 flex flex-col relative w-full overflow-hidden">
-        {/* Living Animated Background */}
-        <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-          <div className="absolute top-[15%] left-[10%] w-[45vh] h-[45vh] bg-indigo-600/10 rounded-full mix-blend-screen blur-[80px] animate-blob animate-pulse-glow"></div>
-          <div className="absolute top-[10%] right-[15%] w-[40vh] h-[40vh] bg-blue-500/10 rounded-full mix-blend-screen blur-[70px] animate-blob-slow animation-delay-2000 animate-pulse-glow"></div>
-          <div className="absolute bottom-[15%] left-[25%] w-[50vh] h-[50vh] bg-purple-600/8 rounded-full mix-blend-screen blur-[90px] animate-blob-fast animation-delay-4000 animate-pulse-glow"></div>
-          <div className="absolute top-1/3 left-0 w-[200%] h-[30vh] bg-gradient-to-r from-transparent via-indigo-500/[0.03] to-transparent animate-aurora"></div>
-        </div>
-
-        {/* ─── Extreme Edge Environmental Elements (Minimal) ─── */}
-        <div className="fixed inset-0 pointer-events-none z-[60] overflow-hidden hidden md:block">
-          {/* Vertical Edge Left */}
-          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col items-center gap-6 opacity-30 group">
-            <div className="w-px h-24 bg-gradient-to-b from-transparent via-white/40 to-transparent"></div>
-            <span className="[writing-mode:vertical-rl] text-[9px] font-black tracking-[0.5em] text-white/50 animate-pulse-glow">INZLY // ECOSYSTEM</span>
-            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping"></div>
-          </div>
-          
-          {/* Vertical Edge Right */}
-          <div className="absolute right-6 top-1/2 -translate-y-1/2 flex flex-col items-center gap-6 opacity-30 group">
-            <div className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-ping"></div>
-            <span className="[writing-mode:vertical-rl] rotate-180 text-[9px] font-black tracking-[0.5em] text-white/50 animate-pulse-glow">STUDENT PATH // DISCOVER</span>
-            <div className="w-px h-24 bg-gradient-to-b from-transparent via-white/40 to-transparent"></div>
-          </div>
-        </div>
-
-        {/* ─── Global Structural Lines (Edge Definition) ─── */}
-        <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-          <div className="absolute left-[calc(50%-700px)] top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-white/[0.03] to-transparent hidden xl:block"></div>
-          <div className="absolute right-[calc(50%-700px)] top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-white/[0.03] to-transparent hidden xl:block"></div>
-          
-          {/* Mobile structural lines */}
-          <div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-white/[0.02] to-transparent block xl:hidden"></div>
-          <div className="absolute right-4 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-white/[0.02] to-transparent block xl:hidden"></div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px_1fr] gap-8 w-full max-w-none 2xl:px-16 mx-auto px-4 lg:px-8">
-          
-          {/* Left Column: The Innovator Nexus (Desktop Only) */}
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="hidden lg:flex flex-col space-y-8 pt-12"
-          >
-            <div className="space-y-6 max-w-[280px]">
-              <h4 className="text-white/30 font-black uppercase tracking-[0.4em] text-[8px]">The Innovator Nexus</h4>
-              <p className="text-[12px] text-zinc-500 font-medium leading-relaxed">
-                Whether you’re a **Startup Builder** planting seeds, an **Ideathon participant** searching for original concepts, or a founder seeking technical co-founders, Inzly provides the nutrient-dense soil for growth.
-              </p>
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-1 h-1 rounded-full bg-indigo-500/50"></div>
-                  <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Ideathon Ready</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-1 h-1 rounded-full bg-indigo-500/50"></div>
-                  <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Builder Network</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Center Column: Preview Card Feed Section */}
-          <div className="w-full relative flex flex-col items-center justify-center p-4 pt-8 sm:pt-12 pb-8">
-            
-            {/* Header */}
-            <div className="w-full text-center space-y-2 mb-8">
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="inline-flex items-center px-3 py-1 rounded-full border border-indigo-500/20 bg-indigo-500/10 text-xs font-bold text-indigo-300 uppercase tracking-widest mb-1"
-              >
-                <span className="w-2 h-2 rounded-full bg-indigo-500 mr-2 animate-pulse" />
-                Trending Now
-              </motion.div>
-              <motion.h2
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="text-3xl font-black text-white tracking-tight"
-              >
-                Discover Ideas
-              </motion.h2>
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className="text-zinc-500 text-sm font-medium flex items-center justify-center gap-4"
-              >
-                <span>Swipe to explore · Sign up to unlock the full feed</span>
-                {visitorCount !== null && (
-                  <span className="flex items-center text-indigo-400/80 bg-indigo-500/5 px-2 py-0.5 rounded-md border border-indigo-500/10 text-[10px] font-bold uppercase tracking-wider">
-                    <span className="w-1 h-1 rounded-full bg-indigo-400 mr-1.5 animate-pulse" />
-                    {visitorCount.toLocaleString()} Total Visitors
-                  </span>
-                )}
-              </motion.p>
-            </div>
-
-            {/* Preview Card Area */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="flex-1 w-full max-w-[420px] mx-auto relative flex items-center justify-center"
-            >
-              {previewIdea ? (
-                <PreviewSwipeCard idea={previewIdea} />
-              ) : (
-                <div className="text-center space-y-6 bg-[#121218] border border-white/[0.04] rounded-[32px] p-10 shadow-xl w-full">
-                  <div className="w-24 h-24 bg-gradient-to-tr from-indigo-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-2 border border-white/[0.05]">
-                    <span className="text-4xl">🌱</span>
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-extrabold text-white mb-2">Ideas are loading</h2>
-                    <p className="text-zinc-400 text-sm">Fresh startup ideas are on the way...</p>
-                  </div>
-                </div>
-              )}
-            </motion.div>
-
-            {/* Bottom CTA */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.6 }}
-              className="w-full mt-8 space-y-4"
-            >
-              <div className="flex items-center justify-center gap-2 text-zinc-500 text-xs font-medium">
-                <div className="h-px flex-1 bg-white/[0.06]" />
-                <span className="uppercase tracking-widest">
-                  Join {userCount ? `${userCount.toLocaleString()}+` : "1,500+"} innovators
-                </span>
-                <div className="h-px flex-1 bg-white/[0.06]" />
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <Button
-                  onClick={() => window.location.href = "/signup"}
-                  className="w-full sm:w-auto bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white rounded-full px-10 h-12 font-semibold shadow-lg shadow-purple-500/20 transition-all hover:scale-[1.02]"
-                >
-                  Create Free Account
-                </Button>
-                <Button
-                  onClick={() => window.location.href = "/login"}
-                  variant="ghost"
-                  className="w-full sm:w-auto text-zinc-400 hover:text-white rounded-full px-8 h-10 font-medium transition-all"
-                >
-                  Log In
-                </Button>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Right Column: Ecosystem Access (Desktop Only) */}
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="hidden lg:flex flex-col space-y-8 pt-12 text-right items-end"
-          >
-            <div className="space-y-6 max-w-[280px]">
-              <h4 className="text-white/30 font-black uppercase tracking-[0.4em] text-[8px]">Ecosystem Access</h4>
-              <p className="text-[12px] text-zinc-500 font-medium leading-relaxed">
-                **Investors** track emerging sectors, while **Hackathon seekers** find validated problems to solve. For students, it's an industrial laboratory to deconstruct real-world projects and build a resume that recruiters can&apos;t ignore.
-              </p>
-              <div className="space-y-2 pt-2 flex flex-col items-end">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Investor View</span>
-                  <div className="w-1 h-1 rounded-full bg-purple-500/50"></div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Hackathon Seeds</span>
-                  <div className="w-1 h-1 rounded-full bg-purple-500/50"></div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-        </div>
-
-        {/* Scroll hint */}
-        <div className="relative z-10 flex flex-col items-center text-zinc-500/60 pb-8 animate-bounce">
-          <span className="text-[10px] font-medium uppercase tracking-[0.2em] mb-3">Flow Downwards</span>
-          <svg className="w-4 h-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-          </svg>
-        </div>
-
-        {/* Scrollable Storytelling Content */}
-        <div className="relative z-10 w-full max-w-4xl mx-auto px-6 pb-40 pt-20">
-          <div className="space-y-[30vh]">
-            
-            <motion.section 
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-              className="min-h-[50vh] flex flex-col justify-center items-center text-center relative"
-            >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40vw] h-[40vw] min-w-[350px] bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.15)_0%,transparent_70%)] pointer-events-none animate-organic-blob"></div>
-              <h3 className="text-4xl md:text-6xl lg:text-7xl font-medium text-white tracking-tight leading-[1.1] max-w-3xl relative z-10">
-                Great ideas <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300 font-light italic pr-4">take root</span> in the dark.
-              </h3>
-              <p className="mt-8 text-lg md:text-xl text-zinc-400 font-normal max-w-xl mx-auto tracking-wide relative z-10 leading-relaxed">
-                Even immense forests begin as unseen seeds. We provide the nutrient-dense ecosystem where your nascent concepts can safely sprout and connect.
-              </p>
-            </motion.section>
-
-            <motion.section 
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-              className="min-h-[50vh] flex flex-col justify-center items-start text-left relative"
-            >
-              <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[50vw] h-[50vw] min-w-[450px] bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.15)_0%,transparent_70%)] pointer-events-none animate-organic-blob animation-delay-2000"></div>
-              <h3 className="text-4xl md:text-6xl lg:text-7xl font-medium text-white tracking-tight leading-[1.1] max-w-2xl relative z-10">
-                Let collaboration <br/>
-                <span className="text-zinc-500 font-light italic">flow naturally.</span>
-              </h3>
-              <p className="mt-8 text-lg md:text-xl text-zinc-400 font-normal max-w-xl tracking-wide relative z-10 leading-relaxed">
-                Innovation isn&apos;t manufactured; it grows organically when the right minds intersect. Find co-founders whose skills complement your own perfectly.
-              </p>
-            </motion.section>
-
-            <motion.section 
-              initial={{ opacity: 0, x: -40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-              className="min-h-[50vh] flex flex-col justify-center items-end text-right relative"
-            >
-              <div className="absolute top-1/2 right-0 -translate-y-1/2 w-[50vw] h-[50vw] min-w-[450px] bg-[radial-gradient(circle_at_center,rgba(249,115,22,0.1)_0%,transparent_70%)] pointer-events-none animate-organic-blob animation-delay-3000"></div>
-              <h3 className="text-4xl md:text-6xl lg:text-7xl font-medium text-white tracking-tight leading-[1.1] max-w-2xl relative z-10">
-                The ultimate <br/>
-                <span className="text-indigo-400 font-light italic">learning lab.</span>
-              </h3>
-              <p className="mt-8 text-lg md:text-xl text-zinc-400 font-normal max-w-xl ml-auto tracking-wide relative z-10 leading-relaxed">
-                Not just for founders. Students deconstruct industry-grade projects, contribute to real-world codebases, and build a resume that corporations notice immediately.
-              </p>
-            </motion.section>
-
-            <motion.section 
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-              className="min-h-[60vh] flex flex-col justify-center items-center text-center relative"
-            >
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60vw] h-[60vw] min-w-[550px] bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.15)_0%,transparent_70%)] pointer-events-none animate-organic-blob animation-delay-4000"></div>
-              
-              <div className="relative z-10 p-1">
-                {/* Flowing border ring */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-indigo-400/20 via-blue-400/20 to-purple-400/20 rounded-[40px] filter blur-xl animate-organic-blob"></div>
-                
-                <div className="bg-[#050507]/60 backdrop-blur-2xl border border-white/5 rounded-[40px] p-12 md:p-20 relative shadow-2xl overflow-hidden group hover:bg-[#050507]/80 transition-colors duration-700">
-                  <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
-                  
-                  <h3 className="text-3xl md:text-5xl font-medium text-white mb-6 tracking-tight">
-                    Your vision needs <span className="font-light italic pr-2">sunlight.</span>
-                  </h3>
-                  <p className="text-lg text-zinc-400/90 mb-10 max-w-xl mx-auto leading-relaxed font-normal">
-                    Bring your ideas out of the shadows. Plant them in our community, gather real-time feedback, and watch your concepts blossom into reality.
-                  </p>
-                  
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                    <Button 
-                      onClick={() => window.location.href = "/signup"}
-                      className="bg-zinc-100 text-black hover:bg-white rounded-full px-12 h-16 font-medium text-lg shadow-[0_0_40px_rgba(255,255,255,0.1)] transition-all hover:scale-[1.03]"
-                    >
-                      Plant an Idea
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </motion.section>
-
-          </div>
-        </div>
-      </div>
-    );
+    return <PublicLanding idea={ideas[0]} userCount={userCount} visitorCount={visitorCount} />;
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-[#0B0B0F] relative w-full overflow-hidden">
+    <div className="inzly-feed flex-1 flex flex-col bg-[#0B0B0F] relative w-full overflow-hidden">
       {/* ─── Living Animated Background ─── */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-[15%] left-[10%] w-[45vh] h-[45vh] bg-indigo-600/10 rounded-full mix-blend-screen blur-[80px] animate-blob animate-pulse-glow"></div>
@@ -513,16 +231,16 @@ export default function Home() {
       </div>
 
       {/* Hero Feed Section with 3-Column Layout on Desktop */}
-      <div className="w-full relative flex-1 flex flex-col items-center justify-start z-10 pt-8 sm:pt-12 pb-16">
+      <div className="inzly-feed-stage w-full relative flex-1 flex flex-col items-center justify-start z-10 pt-8 sm:pt-12 pb-16">
         
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_420px_1fr] gap-8 w-full max-w-none 2xl:px-16 mx-auto px-4 lg:px-8">
+        <div className="inzly-feed-grid grid grid-cols-1 md:grid-cols-[1fr_420px_1fr] gap-8 w-full max-w-none 2xl:px-16 mx-auto px-4 lg:px-8">
           
           {/* Left Sidebar: Platform Pulse (Tablet & Desktop) */}
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="hidden md:flex flex-col space-y-8 pt-24"
+            className="inzly-feed-side hidden md:flex flex-col space-y-8 pt-24"
           >
             {/* ─── Personalized Relevance: Innovator Pulse ─── */}
             <div className="bg-indigo-500/[0.03] border border-indigo-500/10 rounded-[32px] p-6 lg:p-8 space-y-4 backdrop-blur-md">
@@ -573,8 +291,8 @@ export default function Home() {
           </motion.div>
 
           {/* Center Column: The Main Feed */}
-          <div className="flex flex-col items-center">
-            <div className="w-full text-center space-y-2 mb-8 relative">
+          <div className="inzly-feed-center flex flex-col items-center">
+            <div className="inzly-feed-heading w-full text-center space-y-2 mb-8 relative">
               <div className="hidden md:block absolute -left-12 top-10 pointer-events-none">
                 <div className="flex items-center gap-2 bg-white/[0.02] border border-white/[0.05] rounded-full py-1 px-3">
                   <span className="w-1 h-1 rounded-full bg-green-500 animate-pulse"></span>
@@ -603,7 +321,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="w-full max-w-[420px] relative flex items-center justify-center">
+            <div className="inzly-feed-deck w-full max-w-[420px] relative flex items-center justify-center">
               {ideas.length === 0 ? (
                 <div className="text-center space-y-6 bg-[#121218] border border-white/[0.04] rounded-[32px] p-10 shadow-xl w-full">
                   <div className="w-24 h-24 bg-gradient-to-tr from-indigo-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-2 border border-white/[0.05]">
@@ -644,7 +362,7 @@ export default function Home() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
-            className="hidden md:flex flex-col space-y-8 pt-24"
+            className="inzly-feed-side hidden md:flex flex-col space-y-8 pt-24"
           >
             <div className="bg-white/[0.03] border border-white/[0.06] rounded-[32px] p-6 lg:p-8 space-y-6 backdrop-blur-md sticky top-24">
               <h4 className="text-white font-black uppercase tracking-[0.2em] text-[10px] opacity-60">Ecosystem Lens</h4>

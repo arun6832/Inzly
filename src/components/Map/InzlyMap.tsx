@@ -32,8 +32,7 @@ function getColor(category: string) {
     return CATEGORY_COLORS[category] || "#6366f1";
 }
 
-// Fires on map move — used to refetch ideas for visible bounds
-function BoundsWatcher({ onBoundsChange }: { onBoundsChange: (bounds: any) => void }) {
+function BoundsWatcher({ onBoundsChange }: { onBoundsChange: (bounds: L.LatLngBounds) => void }) {
     useMapEvents({
         moveend(e) {
             onBoundsChange(e.target.getBounds());
@@ -103,10 +102,9 @@ export default function InzlyMap() {
     const [showProblems, setShowProblems] = useState(true);
     const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
     const [userCity, setUserCity] = useState<string | null>(null);
-    const [mounted, setMounted] = useState(false);
+    const [mounted, setMounted] = useState(true);
 
     useEffect(() => {
-        setMounted(true);
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 pos => {
@@ -125,7 +123,7 @@ export default function InzlyMap() {
     }, []);
 
 
-    const fetchFeatures = useCallback(async (mode: FilterMode, radiusKm: RadiusKm, userLoc: typeof userLocation, toggleI: boolean, toggleP: boolean) => {
+    const fetchFeatures = useCallback(async (mode: FilterMode, radiusKm: RadiusKm, userLoc: { lat: number; lng: number } | null, toggleI: boolean, toggleP: boolean) => {
         setLoading(true);
         try {
             let raw: MapIdea[] = [];
@@ -133,8 +131,8 @@ export default function InzlyMap() {
             // 1. Fetch Ideas if toggled
             if (toggleI) {
                 // Determine visibility filters
-                let filters = ["public"];
-                if (navigator.onLine) { // Small hack to allow check
+                const filters: Array<"public" | "investor"> = ["public"];
+                if (navigator.onLine) {
                     const { getAuth } = await import("firebase/auth");
                     const auth = getAuth();
                     const u = auth.currentUser;
@@ -308,15 +306,14 @@ export default function InzlyMap() {
                 center={mapCenter}
                 zoom={DEFAULT_ZOOM}
                 className="w-full h-full"
-                style={{ background: "#0d0d18" }}
+                style={{ background: "#f4f3ed" }}
                 zoomControl={false}
-                attributionControl={false}
                 minZoom={3}
                 worldCopyJump={true}
             >
                 <TileLayer
-                    url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
+                    url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
                     maxZoom={19}
                 />
 
@@ -340,7 +337,7 @@ export default function InzlyMap() {
                             radius={10}
                             className="radar-user-marker"
                             pathOptions={{
-                                fillColor: filterMode === "nearby" ? "#a855f7" : "#ef4444",
+                                fillColor: filterMode === "nearby" ? "#829a36" : "#ef4444",
                                 fillOpacity: 1,
                                 color: "#fff",
                                 weight: 2,
@@ -367,12 +364,12 @@ export default function InzlyMap() {
                                 center={[userLocation.lat, userLocation.lng]} 
                                 radius={(radius === "25+" ? 75 : radius) * 1000} // radius km to meters
                                 pathOptions={{
-                                    color: "#a855f7",
-                                    weight: 2,
-                                    fillColor: "#a855f7",
-                                    fillOpacity: 0.08,
-                                    opacity: 0.5,
-                                    dashArray: "10 10",
+                                    color: "#829a36",
+                                    weight: 1.5,
+                                    fillColor: "#a9c15d",
+                                    fillOpacity: 0.045,
+                                    opacity: 0.58,
+                                    dashArray: "5 8",
                                 }}
                                 interactive={false}
                             />
@@ -386,10 +383,10 @@ export default function InzlyMap() {
                     chunkedLoading
                     maxClusterRadius={50}
                     showCoverageOnHover={false}
-                    iconCreateFunction={(cluster: any) => {
+                    iconCreateFunction={(cluster: { getChildCount: () => number; getAllChildMarkers: () => Array<{ options?: { icon?: { options?: { className?: string } } } }> }) => {
                         const count = cluster.getChildCount();
                         const markers = cluster.getAllChildMarkers();
-                        const hasProblem = markers.some((m: any) => m.options.icon?.options?.className?.includes('marker-problem'));
+                        const hasProblem = markers.some((m) => m.options?.icon?.options?.className?.includes('marker-problem'));
                         
                         const size = count < 10 ? 32 : count < 50 ? 40 : 48;
                         const borderColor = hasProblem ? "rgba(168,85,247,0.5)" : "rgba(99,102,241,0.5)";

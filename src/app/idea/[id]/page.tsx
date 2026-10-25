@@ -34,10 +34,19 @@ interface Idea {
     visibility?: "public" | "restricted" | "investor";
 }
 
+function formatVersionDate(timestamp: IdeaVersion["timestamp"]) {
+    if (!timestamp) return "Snapshot";
+    if (timestamp instanceof Date) return timestamp.toLocaleDateString();
+    if (typeof timestamp === "object" && "toDate" in timestamp && typeof timestamp.toDate === "function") {
+        return timestamp.toDate().toLocaleDateString();
+    }
+    return "Snapshot";
+}
+
 export default function IdeaDetailPage() {
     const params = useParams();
     const router = useRouter();
-    const { user } = useAuth();
+    const { user, userMode } = useAuth();
 
     const [ideaData, setIdeaData] = useState<Idea | null>(null);
     const [linkedProblem, setLinkedProblem] = useState<Problem | null>(null);
@@ -506,7 +515,7 @@ export default function IdeaDetailPage() {
                                             <div className="flex items-center gap-4">
                                                 <span className="text-xs font-black text-white uppercase tracking-widest">Version v{v.versionNumber}</span>
                                                 <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
-                                                    {v.timestamp?.toDate ? v.timestamp.toDate().toLocaleDateString() : 'Snapshot'}
+                                                    {formatVersionDate(v.timestamp)}
                                                 </span>
                                             </div>
                                             <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/[0.05] group-hover:border-white/10 transition-all">

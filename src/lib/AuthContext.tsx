@@ -4,13 +4,20 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, User, signOut as firebaseSignOut } from "firebase/auth";
 import { auth, db } from "./firebase";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import AppLoading from "@/components/AppLoading";
 
+interface UserDocument {
+    mode?: string;
+    username?: string;
+    name?: string;
+    trustScore?: number;
+    [key: string]: unknown;
+}
 
 interface AuthContextType {
     user: User | null;
     userMode: string;
-    userData: any | null; // additional firestore data
+    userData: UserDocument | null;
     loading: boolean;
     signOut: () => Promise<void>;
     updateUserMode: (mode: string) => Promise<void>;
@@ -21,29 +28,34 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [userMode, setUserMode] = useState<string>("explorer");
-    const [userData, setUserData] = useState<any | null>(null);
+    const [userData, setUserData] = useState<UserDocument | null>(null);
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
-        const startTime = Date.now();
-        
-        // Fallback in case Firebase network initialization hangs
         const timeout = setTimeout(() => {
-            if (loading) setLoading(false);
+            setLoading(false);
             console.warn("Firebase Auth timed out. Proceeding as unauthenticated.");
-        }, 6000); // Increased timeout slightly to accommodate the 3s delay
+        }, 6000);
 
         let userUnsub: (() => void) | null = null;
+        let active = true;
         const unsubscribe = onAuthStateChanged(
             auth,
-            async (user) => {
-                const { doc, onSnapshot } = await import("firebase/firestore");
-                
-                if (user) {
-                    userUnsub = onSnapshot(doc(db, "users", user.uid), (docSnap) => {
+            async (authUser) => {
+                if (!active) return;
+                if (userUnsub) userUnsub();
+                userUnsub = null;
+                setUser(authUser);
+                setLoading(false);
+                clearTimeout(timeout);
+
+                if (authUser) {
+                    const { doc, onSnapshot } = await import("firebase/firestore");
+                    if (!active) return;
+                    userUnsub = onSnapshot(doc(db, "users", authUser.uid), (docSnap) => {
                         if (docSnap.exists()) {
-                            const data = docSnap.data();
+                            const data = docSnap.data() as UserDocument;
                             setUserMode(data.mode || "explorer");
                             setUserData(data);
                         } else {
@@ -52,38 +64,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                         }
                     });
                 } else {
-                    if (userUnsub) userUnsub();
                     setUserMode("explorer");
                     setUserData(null);
                 }
-
-                const elapsed = Date.now() - startTime;
-                const remaining = Math.max(0, 500 - elapsed);
-                
-                setTimeout(() => {
-                    clearTimeout(timeout);
-                    setUser(user);
-                    setLoading(false);
-                }, remaining);
             },
             (error) => {
                 console.error("Firebase connection error:", error);
-                const elapsed = Date.now() - startTime;
-                const remaining = Math.max(0, 500 - elapsed);
-                
-                setTimeout(() => {
-                    clearTimeout(timeout);
-                    setLoading(false);
-                }, remaining);
+                clearTimeout(timeout);
+                setLoading(false);
             }
         );
 
         return () => {
+            active = false;
             clearTimeout(timeout);
             if (userUnsub) userUnsub();
             unsubscribe();
-        }
-    }, [loading]);
+        };
+    }, []);
 
     const signOut = async () => {
         await firebaseSignOut(auth);
@@ -102,11 +100,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     return (
         <AuthContext.Provider value={{ user, userMode, userData, loading, signOut, updateUserMode }}>
-            {loading ? (
-                <div className="min-h-screen bg-[#050507]" />
-            ) : (
-                children
-            )}
+            {loading ? <AppLoading /> : children}
         </AuthContext.Provider>
     );
 };

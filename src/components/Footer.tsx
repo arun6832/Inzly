@@ -1,76 +1,52 @@
-
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import BrandMark from "@/components/BrandMark";
 
-interface FooterProps {
-  variant?: "full" | "minimal";
+interface FooterProps { variant?: "full" | "minimal" }
+
+const groups = [
+  { title: "Explore", links: [["Discover", "/"], ["Studio", "/dashboard"], ["Idea map", "/map"], ["Leaderboard", "/leaderboard"]] },
+  { title: "Community", links: [["About Inzly", "/about"], ["Latest news", "/news"], ["Careers", "/careers"], ["Messages", "/messages"]] },
+  { title: "Account", links: [["Create an idea", "/create"], ["Saved ideas", "/saved"], ["Sign in", "/login"], ["Privacy", "/privacy"]] },
+];
+
+function SocialMark({ kind }: { kind: "instagram" | "linkedin" | "community" }) {
+  if (kind === "instagram") return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".75" fill="currentColor" stroke="none"/></svg>;
+  if (kind === "linkedin") return <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true"><path d="M5.2 8.4a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM3.5 10h3.4v10H3.5zM9 10h3.2v1.4h.1A3.5 3.5 0 0 1 15.5 9.8c3.4 0 4 2.2 4 5V20h-3.4v-4.6c0-1.1 0-2.6-1.6-2.6s-1.9 1.2-1.9 2.5V20H9z"/></svg>;
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true"><path d="M8 10h8M8 14h5M21 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 21 11.5Z"/></svg>;
 }
 
-const TwitterIcon = ({ className }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} xmlns="http://www.w3.org/2000/svg">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-    </svg>
-);
-
-const InstagramIcon = ({ className }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
-        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
-    </svg>
-);
-
-const LinkedinIcon = ({ className }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} xmlns="http://www.w3.org/2000/svg">
-        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
-        <rect x="2" y="9" width="4" height="12"/>
-        <circle cx="4" cy="4" r="2"/>
-    </svg>
-);
-
-const DiscordIcon = ({ className }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} xmlns="http://www.w3.org/2000/svg">
-        <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.006 14.006 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.23 10.23 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.419 0 1.334-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.419 0 1.334-.946 2.419-2.157 2.419z"/>
-    </svg>
-);
-
 export default function Footer({ variant = "minimal" }: FooterProps) {
-    if (variant === "minimal") {
-        return (
-            <footer className="w-full py-12 border-t border-white/[0.04] bg-transparent overflow-hidden">
-                <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-8">
-                    {/* Primary Links */}
-                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-10 gap-y-3">
-                        <Link href="/about" className="text-[10px] font-bold text-zinc-500 hover:text-indigo-400 uppercase tracking-[0.2em] transition-colors">Why Inzly</Link>
-                        <Link href="/careers" className="text-[10px] font-bold text-zinc-500 hover:text-indigo-400 uppercase tracking-[0.2em] transition-colors">Work With Us</Link>
-                        <Link href="/news" className="text-[10px] font-bold text-zinc-500 hover:text-indigo-400 uppercase tracking-[0.2em] transition-colors">News</Link>
-                        <Link href="/leaderboard" className="text-[10px] font-bold text-zinc-500 hover:text-indigo-400 uppercase tracking-[0.2em] transition-colors">Leaderboard</Link>
-                        <Link href="/privacy" className="text-[10px] font-bold text-zinc-500 hover:text-indigo-400 uppercase tracking-[0.2em] transition-colors">Privacy</Link>
-                    </div>
-
-                    {/* Social Logos */}
-                    <div className="flex items-center space-x-8">
-                        <Link href="https://twitter.com" target="_blank" className="text-zinc-600 hover:text-white transition-all hover:scale-110">
-                            <TwitterIcon className="w-4 h-4" />
-                        </Link>
-                        <Link href="https://instagram.com" target="_blank" className="text-zinc-600 hover:text-white transition-all hover:scale-110">
-                            <InstagramIcon className="w-4 h-4" />
-                        </Link>
-                        <Link href="https://linkedin.com" target="_blank" className="text-zinc-600 hover:text-white transition-all hover:scale-110">
-                            <LinkedinIcon className="w-4 h-4" />
-                        </Link>
-                        <Link href="https://discord.com" target="_blank" className="text-zinc-600 hover:text-white transition-all hover:scale-110">
-                            <DiscordIcon className="w-4 h-4" />
-                        </Link>
-                    </div>
-
-                    {/* Copyright */}
-                    <div className="text-[10px] font-medium text-zinc-600 uppercase tracking-widest opacity-50">
-                        &copy; {new Date().getFullYear()} INZLY Platform
-                    </div>
-                </div>
-            </footer>
-        );
-    }
-
-    return <Footer variant="minimal" />;
+  return (
+    <footer className="inzly-footer w-full border-t border-white/10 bg-[#0b100e]">
+      <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-10">
+        <div className="grid gap-12 md:grid-cols-[1.4fr_2fr] md:gap-16">
+          <div className="max-w-sm">
+            <Link href="/" className="inline-flex items-center gap-3 text-xl font-bold tracking-tight text-white">
+              <BrandMark className="h-9 w-9 rounded-xl" />
+              inzly
+            </Link>
+            <p className="mt-5 text-sm leading-6 text-zinc-400">A place for promising ideas to meet the people who can bring them to life.</p>
+            <div className="mt-6 flex gap-2">
+              <Link aria-label="Instagram" href="https://instagram.com" target="_blank" className="rounded-full border border-white/10 p-2.5 text-zinc-400 hover:border-[#d9f27e]/40 hover:text-[#d9f27e]"><SocialMark kind="instagram" /></Link>
+              <Link aria-label="LinkedIn" href="https://linkedin.com" target="_blank" className="rounded-full border border-white/10 p-2.5 text-zinc-400 hover:border-[#d9f27e]/40 hover:text-[#d9f27e]"><SocialMark kind="linkedin" /></Link>
+              <Link aria-label="Discord" href="https://discord.com" target="_blank" className="rounded-full border border-white/10 p-2.5 text-zinc-400 hover:border-[#d9f27e]/40 hover:text-[#d9f27e]"><SocialMark kind="community" /></Link>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            {groups.map((group) => <div key={group.title}>
+              <h2 className="text-xs font-semibold uppercase tracking-[.16em] text-zinc-500">{group.title}</h2>
+              <ul className="mt-4 space-y-3">
+                {group.links.map(([label, href]) => <li key={href}><Link href={href} className="group inline-flex items-center gap-1 text-sm text-zinc-300 transition-colors hover:text-[#d9f27e]">{label}<ArrowUpRight size={12} className="opacity-0 transition-opacity group-hover:opacity-100" /></Link></li>)}
+              </ul>
+            </div>)}
+          </div>
+        </div>
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/[.08] pt-5 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} Inzly. Made for ideas in motion.</span>
+          {variant === "full" && <Link href="/privacy" className="hover:text-zinc-200">Privacy and trust</Link>}
+        </div>
+      </div>
+    </footer>
+  );
 }

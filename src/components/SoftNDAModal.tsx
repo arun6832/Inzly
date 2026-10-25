@@ -36,7 +36,7 @@ export default function SoftNDAModal({ isOpen, onAccept, ideaTitle }: SoftNDAMod
                                     Confidentiality <span className="text-indigo-400 font-bold italic">Agreement</span>
                                 </h2>
                                 <p className="text-sm text-zinc-500 font-medium leading-relaxed max-w-sm mx-auto">
-                                    This idea is shared for evaluation purposes only. You are accessing <span className="text-white font-bold">"{ideaTitle}"</span>.
+                                    This idea is shared for evaluation purposes only. You are accessing <span className="text-white font-bold">“{ideaTitle}”</span>.
                                 </p>
                             </div>
 
