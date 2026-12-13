@@ -1,0 +1,22 @@
+flowchart TD
+  Visitor[Visitor] --> Public[Public landing and public content]
+  User[Signed-in Firebase user] --> Personas{Profile mode}
+  Personas --> Explorer[Explorer]
+  Personas --> Sparker[Sparker]
+  Personas --> Builder[Builder]
+  Personas --> Catalyst[Catalyst]
+  Explorer --> Common[Shared authenticated actions]
+  Sparker --> Common
+  Builder --> Common
+  Catalyst --> Common
+  Common --> Create[Create idea or problem]
+  Common --> Social[Save, discuss, answer, report, message]
+  Common --> Request[Request access or collaboration]
+  Common --> AI[Generate and save Intelligence analysis]
+  Catalyst --> Investor[Feed/map include investor visibility]
+  Investor --> NDA[Accept Soft NDA after access granted]
+  Owner[Idea owner] --> OwnerOps[Refine version; approve/reject requests]
+  OwnerOps --> Chat[Approval opens chat and sends message]
+  Common --> Rules[Direct browser Firebase operations]
+  OwnerOps --> Rules
+  Rules --> Security[Actual authorization depends on deployed Firestore/Storage Rules]

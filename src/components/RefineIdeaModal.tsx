@@ -19,15 +19,16 @@ import {
     SelectTrigger, 
     SelectValue 
 } from "@/components/ui/select";
-import { doc, updateDoc, collection, addDoc, serverTimestamp, increment } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useAuth } from "@/lib/AuthContext";
+import { refineIdea } from "@/lib/ideaLifecycle";
 import { ExecutionStatus } from "@/lib/geoUtils";
-import { History, Rocket, Loader2, Sparkles } from "lucide-react";
+import { Rocket, Loader2, Sparkles } from "lucide-react";
 
 interface RefineIdeaModalProps {
     isOpen: boolean;
     onClose: () => void;
     ideaId: string;
+    ownerUid: string;
     currentTitle: string;
     currentIdea: string;
     currentStatus: ExecutionStatus;
@@ -40,6 +41,7 @@ export default function RefineIdeaModal({
     isOpen,
     onClose,
     ideaId,
+    ownerUid,
     currentTitle,
     currentIdea,
     currentStatus,
@@ -47,6 +49,7 @@ export default function RefineIdeaModal({
     currentVersion,
     onSuccess
 }: RefineIdeaModalProps) {
+    const { user } = useAuth();
     const [title, setTitle] = useState(currentTitle);
     const [description, setDescription] = useState(currentIdea);
     const [status, setStatus] = useState<ExecutionStatus>(currentStatus);
@@ -62,27 +65,13 @@ export default function RefineIdeaModal({
 
         setLoading(true);
         try {
-            const ideaRef = doc(db, "ideas", ideaId);
-            
-            // 1. Create a snapshot in 'versions' subcollection
-            await addDoc(collection(db, "ideas", ideaId, "versions"), {
-                versionNumber: currentVersion,
-                titleSnapshot: currentTitle,
-                descriptionSnapshot: currentIdea,
-                statusSnapshot: currentStatus,
-                githubSnapshot: currentGithub,
-                changelog: changelog,
-                timestamp: serverTimestamp()
-            });
-
-            // 2. Update the main idea document
-            await updateDoc(ideaRef, {
-                title: title,
+            if (!user || user.uid !== ownerUid) throw new Error("Owner authentication is required.");
+            await refineIdea(ideaId, ownerUid, {
+                title,
                 idea: description,
                 executionStatus: status,
-                githubUrl: github,
-                currentVersion: increment(1),
-                updatedAt: serverTimestamp()
+                githubUrl: github.trim() || null,
+                changelog,
             });
 
             setChangelog("");
@@ -90,7 +79,7 @@ export default function RefineIdeaModal({
             onClose();
         } catch (err) {
             console.error("Refinement failed:", err);
-            alert("Refinement failed. Check console.");
+            alert("Refinement failed. Please try again.");
         } finally {
             setLoading(false);
         }

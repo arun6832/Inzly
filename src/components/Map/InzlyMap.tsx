@@ -8,7 +8,7 @@ import "leaflet/dist/leaflet.css";
 import HeatmapLayer from "./HeatmapLayer";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { computeHotZones, getBoundingBox, calculateDistance, normalizeScores, CITY_CENTERS, type MapIdea } from "@/lib/geoUtils";
+import { computeHotZones, getBoundingBox, normalizeScores, toMapProblem, type MapIdea } from "@/lib/geoUtils";
 import IdeaPreviewCard from "./IdeaPreviewCard";
 import FilterBar, { type FilterMode, type RadiusKm } from "./FilterBar";
 import { Loader2, LocateFixed } from "lucide-react";
@@ -170,26 +170,18 @@ export default function InzlyMap() {
 
             // 2. Fetch Problems if toggled
             if (toggleP) {
-                const probQ = query(collection(db, "problems"), where("visibility", "==", "public"));
-                const probSnap = await getDocs(probQ);
-                probSnap.forEach(docSnap => {
-                    const d = docSnap.data();
-                    if (!d.location?.lat || !d.location?.lng) return;
-                    raw.push({
-                        id: docSnap.id,
-                        title: d.title || "",
-                        idea: d.description || "",
-                        category: d.sector || "Other",
-                        lat: d.location.lat,
-                        lng: d.location.lng,
-                        city: d.location.city || "",
-                        engagementScore: d.severity === 'high' ? 50 : 20,
-                        likesCount: 0,
-                        views: 0,
-                        userId: d.creatorId,
-                        authorUsername: d.authorUsername || d.creatorId,
-                        type: 'problem'
-                    });
+                const [openProblems, legacyPublicProblems] = await Promise.all([
+                    getDocs(query(collection(db, "problems"), where("status", "==", "open"))),
+                    getDocs(query(collection(db, "problems"), where("visibility", "==", "public"))),
+                ]);
+                const problemDocs = new Map([
+                    ...openProblems.docs,
+                    ...legacyPublicProblems.docs,
+                ].map((problemDoc) => [problemDoc.id, problemDoc]));
+
+                problemDocs.forEach((problemDoc) => {
+                    const problem = toMapProblem(problemDoc.id, problemDoc.data());
+                    if (problem) raw.push(problem);
                 });
             }
 

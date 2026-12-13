@@ -101,6 +101,50 @@ export interface MapIdea {
     type?: 'idea' | 'problem';
 }
 
+export function toMapProblem(id: string, data: Record<string, unknown>): MapIdea | null {
+    if (data.status === "solved" || (data.status !== "open" && data.visibility !== "public")) {
+        return null;
+    }
+
+    const location = data.location;
+    if (!location || typeof location !== "object") {
+        return null;
+    }
+
+    const point = location as Record<string, unknown>;
+    const lat = point.lat;
+    const lng = point.lng;
+    if (typeof lat !== "number" || !Number.isFinite(lat) || typeof lng !== "number" || !Number.isFinite(lng)) {
+        return null;
+    }
+
+    const title = typeof data.title === "string" ? data.title : "";
+    const description = typeof data.description === "string" ? data.description : "";
+    const category = typeof data.category === "string"
+        ? data.category
+        : typeof data.sector === "string" ? data.sector : "Other";
+    const userId = typeof data.userId === "string"
+        ? data.userId
+        : typeof data.creatorId === "string" ? data.creatorId : "";
+    const severity = data.severity === "high" ? 50 : 20;
+
+    return {
+        id,
+        title,
+        idea: description,
+        category,
+        lat,
+        lng,
+        city: typeof point.city === "string" ? point.city : "",
+        engagementScore: severity,
+        likesCount: 0,
+        views: 0,
+        userId,
+        authorUsername: typeof data.authorUsername === "string" ? data.authorUsername : userId,
+        type: "problem",
+    };
+}
+
 /**
  * Groups ideas by geohash prefix (precision 4 ≈ ~40km cells)
  * and computes a hotness score for each cell.

@@ -1,0 +1,37 @@
+flowchart LR
+  Person["Visitor / signed-in user"] --> Browser["Next.js App Router UI<br/>src/app pages + components"]
+  Browser --> Auth["AuthProvider<br/>Firebase Auth state + user profile listener"]
+  Browser --> ClientSDK["Firebase Web SDK<br/>src/lib/firebase.ts"]
+  Auth --> ClientSDK
+
+  subgraph ProductFlows["Browser-driven product flows"]
+    Feed["Feed / swipe / saved"]
+    Create["Create / dashboard / teams"]
+    Discuss["Idea discussion / questions"]
+    Chat["Inbox / chat"]
+    Map["Map / heat layer"]
+    Profile["Profile / leaderboard"]
+  end
+  Browser --> ProductFlows
+  ProductFlows --> ClientSDK
+  ClientSDK --> Firebase["Firebase Auth + Firestore + Storage"]
+
+  Browser -->|"Bearer Firebase ID token"| API["Next.js Route Handlers<br/>/api/intelligence/*"]
+  API --> Admin["Firebase Admin<br/>verify token + Firestore"]
+  Admin --> Firebase
+  API --> Groq["Groq API<br/>analysis generation"]
+
+  Browser -->|"POST test case payload"| NotionAPI["/api/testcases/sync"]
+  NotionAPI --> Notion["Notion API / database"]
+  Browser --> RSS["rss2json feed proxy"]
+  RSS --> TechCrunch["TechCrunch RSS"]
+  Map --> Tiles["Map tile provider"]
+
+  classDef ui fill:#172554,stroke:#60a5fa,color:#eff6ff
+  classDef data fill:#052e2b,stroke:#34d399,color:#ecfdf5
+  classDef server fill:#3b0764,stroke:#c084fc,color:#faf5ff
+  classDef ext fill:#3f1d0b,stroke:#fb923c,color:#fff7ed
+  class Browser,Auth,Feed,Create,Discuss,Chat,Map,Profile ui
+  class ClientSDK,Firebase,Admin data
+  class API,NotionAPI server
+  class Groq,Notion,RSS,TechCrunch,Tiles ext

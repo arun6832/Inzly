@@ -2,37 +2,18 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { 
-    collection, 
-    query, 
-    where, 
-    getDocs, 
-    addDoc, 
-    onSnapshot, 
-    orderBy, 
-    serverTimestamp,
-    doc,
-    getDoc,
-    limit,
-    Timestamp 
-} from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Send, ArrowLeft, User, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-
-interface Message {
-    id: string;
-    text: string;
-    senderId: string;
-    createdAt: Timestamp;
-}
+import { sendMessage, subscribeToMessages, type Message } from "@/lib/messaging";
 
 interface Chat {
     participants: string[];
     lastMessage?: string;
-    updatedAt?: Timestamp;
+    updatedAt?: { toDate?: () => Date } | Date | number | string;
 }
 
 export default function ChatPage() {
@@ -43,7 +24,8 @@ export default function ChatPage() {
 
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState("");
-    const [otherUser, setOtherUser] = useState<any>(null);
+    const [otherUser, setOtherUser] = useState<Record<string, unknown> | null>(null);
+    const [messageError, setMessageError] = useState("");
     const [loading, setLoading] = useState(true);
 
     // 1. Fetch Chat Info & Other User
@@ -81,20 +63,14 @@ export default function ChatPage() {
     useEffect(() => {
         if (!params.chatId) return;
 
-        const messagesRef = collection(db, "chats", params.chatId, "messages");
-        const q = query(messagesRef, orderBy("createdAt", "asc"), limit(100));
-
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const msgs: Message[] = [];
-            snapshot.forEach(doc => {
-                msgs.push({ id: doc.id, ...doc.data() } as Message);
-            });
+        const unsubscribe = subscribeToMessages(params.chatId, (msgs) => {
             setMessages(msgs);
+            setMessageError("");
             // Scroll to bottom
             setTimeout(() => {
                 scrollRef.current?.scrollIntoView({ behavior: "smooth" });
             }, 100);
-        });
+        }, () => setMessageError("Messages could not be loaded. Check your connection and try again."));
 
         return () => unsubscribe();
     }, [params.chatId]);
@@ -107,22 +83,11 @@ export default function ChatPage() {
         setNewMessage("");
 
         try {
-            const messagesRef = collection(db, "chats", params.chatId, "messages");
-            await addDoc(messagesRef, {
-                text,
-                senderId: user.uid,
-                createdAt: serverTimestamp()
-            });
-
-            // Update chat meta
-            const { updateDoc } = await import("firebase/firestore");
-            const chatRef = doc(db, "chats", params.chatId);
-            await updateDoc(chatRef, {
-                lastMessage: text,
-                updatedAt: serverTimestamp()
-            });
+            await sendMessage(params.chatId, user.uid, text);
         } catch (err) {
             console.error("Message send failed", err);
+            setNewMessage(text);
+            setMessageError("Message could not be sent. Please try again.");
         }
     };
 
@@ -151,7 +116,7 @@ export default function ChatPage() {
                         </div>
                         <div>
                             <h3 className="text-sm font-black text-white px-2 leading-none flex items-center gap-1.5 uppercase tracking-wider">
-                                {otherUser?.name || "Builder"}
+                                {typeof otherUser?.name === "string" ? otherUser.name : "Builder"}
                                 <ShieldCheck className="w-3 h-3 text-indigo-400" />
                             </h3>
                             <p className="text-[10px] text-zinc-600 font-bold px-2 uppercase tracking-widest mt-0.5">
@@ -187,6 +152,7 @@ export default function ChatPage() {
 
             {/* Input Bar */}
             <div className="p-4 bg-[#050507] border-t border-white/[0.04]">
+                {messageError && <p role="alert" className="max-w-4xl mx-auto mb-2 text-xs text-red-400">{messageError}</p>}
                 <form 
                     onSubmit={handleSendMessage}
                     className="max-w-4xl mx-auto flex gap-3"

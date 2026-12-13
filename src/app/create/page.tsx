@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs, getDoc, doc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ import Link from "next/link";
 import { containsSpam } from "@/lib/filter";
 import { Github } from "@/components/icons";
 import { getCurrentLocation, getNearestCity, encodeGeohash, ExecutionStatus } from "@/lib/geoUtils";
+import { includeRequestedProblem } from "@/lib/problemSelection";
+import { createIdeaWithInitialVersion } from "@/lib/ideaLifecycle";
 
 const CATEGORIES = [
     "SaaS",
@@ -61,11 +63,24 @@ export default function CreateIdeaPage() {
             try {
                 const q = query(collection(db, "problems"), orderBy("createdAt", "desc"), limit(20));
                 const snap = await getDocs(q);
-                setProblems(snap.docs.map((d) => ({
+                const fetchedProblems = snap.docs.map((d) => ({
                     id: d.id,
                     title: typeof d.data().title === "string" ? d.data().title : "",
                     description: typeof d.data().description === "string" ? d.data().description : "",
-                })));
+                }));
+
+                const selection = await includeRequestedProblem(window.location.search, fetchedProblems, async (id) => {
+                    const requestedProblem = await getDoc(doc(db, "problems", id));
+                    if (!requestedProblem.exists()) return null;
+                    const data = requestedProblem.data();
+                    return {
+                        id: requestedProblem.id,
+                        title: typeof data.title === "string" ? data.title : "",
+                        description: typeof data.description === "string" ? data.description : "",
+                    };
+                });
+                setProblemId(selection.problemId);
+                setProblems(selection.problems);
             } catch (e) {
                 console.error("Failed to fetch problems:", e);
             }
@@ -137,16 +152,14 @@ export default function CreateIdeaPage() {
                     }
                 });
             } else {
-                const ideaDoc = await addDoc(collection(db, "ideas"), {
+                await createIdeaWithInitialVersion({
                     title,
                     idea: description,
                     category,
                     githubUrl: githubUrl.trim() || null,
                     userId: user.uid,
-                    createdAt: serverTimestamp(),
                     problemId: problemId || null,
                     executionStatus: executionStatus,
-                    currentVersion: 1,
                     location: {
                         lat: loc.lat,
                         lng: loc.lng,
@@ -154,15 +167,6 @@ export default function CreateIdeaPage() {
                         geohash: encodeGeohash(loc.lat, loc.lng)
                     },
                     visibility: visibility
-                });
-
-                // Create initial v1 snapshot
-                await addDoc(collection(db, "ideas", ideaDoc.id, "versions"), {
-                    versionNumber: 1,
-                    titleSnapshot: title,
-                    descriptionSnapshot: description,
-                    changelog: "Initial Concept",
-                    timestamp: serverTimestamp()
                 });
             }
             router.push("/");

@@ -5,12 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { collection, doc, getDoc, getDocs, orderBy, query, updateDoc, increment, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
-import { 
-    ChevronLeft, Share2, BookmarkPlus, 
-    Lock, Eye, ShieldCheck, Flag, MessageSquare, Sparkles 
+import {
+    ChevronLeft, Share2, BookmarkPlus,
+    Lock, Eye, Flag, MessageSquare, Sparkles
 } from "lucide-react";
 import { Github } from "@/components/icons";
 import { useAuth } from "@/lib/AuthContext";
+import { transitionIdeaToBuilding } from "@/lib/ideaLifecycle";
 import { ExecutionStatus, IdeaVersion, Problem } from "@/lib/geoUtils";
 import DiscussionSection from "@/components/DiscussionSection";
 import TeamManagement from "@/components/TeamManagement";
@@ -51,9 +52,11 @@ export default function IdeaDetailPage() {
     const [ideaData, setIdeaData] = useState<Idea | null>(null);
     const [linkedProblem, setLinkedProblem] = useState<Problem | null>(null);
     const [versions, setVersions] = useState<IdeaVersion[]>([]);
+    const [statusUpdating, setStatusUpdating] = useState(false);
+    const [statusError, setStatusError] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    
+
     const [hasSaved, setHasSaved] = useState(false);
     const [saving, setSaving] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
@@ -78,21 +81,21 @@ export default function IdeaDetailPage() {
 
                 if (docSnap.exists()) {
                     const data = docSnap.data();
-                    
+
                     // Fetch author username
                     const authorRef = doc(db, "users", data.userId);
                     const authorSnap = await getDoc(authorRef);
                     const authorUsername = authorSnap.exists() ? authorSnap.data().username : "unknown";
 
-                    const idea = { 
-                        id: docSnap.id, 
+                    const idea = {
+                        id: docSnap.id,
                         ...data,
                         authorUsername,
                         views: (data.views || 0) + 1
                     } as Idea;
 
                     setIdeaData(idea);
-                    
+
                     // Fetch linked problem if exists
                     if (idea.problemId) {
                         const probRef = doc(db, "problems", idea.problemId);
@@ -106,15 +109,6 @@ export default function IdeaDetailPage() {
                     const versionsQ = query(collection(db, "ideas", ideaId, "versions"), orderBy("versionNumber", "desc"));
                     const versionsSnap = await getDocs(versionsQ);
                     setVersions(versionsSnap.docs.map(d => ({ id: d.id, ...d.data() } as IdeaVersion)));
-
-                    // Audit Trail: Log View
-                    if (user) {
-                        addDoc(collection(db, "idea_views"), {
-                            userId: user.uid,
-                            ideaId,
-                            timestamp: serverTimestamp()
-                        }).catch(e => console.error(e));
-                    }
 
                     // Increment views
                     updateDoc(docRef, { views: increment(1) }).catch(e => console.error(e));
@@ -134,6 +128,15 @@ export default function IdeaDetailPage() {
         }
     }, [ideaId]);
 
+    useEffect(() => {
+        if (!user?.uid || !ideaData?.id) return;
+        addDoc(collection(db, "idea_views"), {
+            userId: user.uid,
+            ideaId: ideaData.id,
+            timestamp: serverTimestamp(),
+        }).catch((e) => console.error(e));
+    }, [ideaData?.id, user?.uid]);
+
     // Check interaction & join status
     useEffect(() => {
         if (!user || !ideaId) return;
@@ -148,7 +151,9 @@ export default function IdeaDetailPage() {
                 const joinQ = query(collection(db, "collaborationRequests"), where("requesterId", "==", user.uid), where("ideaId", "==", ideaId));
                 const joinSnap = await getDocs(joinQ);
                 if (!joinSnap.empty) {
-                    setJoinStatus(joinSnap.docs[0].data().status as any);
+                    const requestStatus = joinSnap.docs[0].data().status;
+                    if (requestStatus === "pending" || requestStatus === "approved") setJoinStatus(requestStatus);
+                    else setJoinStatus("none");
                 }
 
                 // Trust System status checks
@@ -172,16 +177,16 @@ export default function IdeaDetailPage() {
     // Visibility Logic
     useEffect(() => {
         if (!ideaData) return;
-        
+
         const isOwner = user?.uid === ideaData.userId;
-        const isInvestor = userMode === 'catalyst'; 
+        const isInvestor = userMode === 'catalyst';
 
         if (ideaData.visibility === 'public' || isOwner) {
             setAccessGranted(true);
         } else if (ideaData.visibility === 'investor' && isInvestor) {
             setAccessGranted(true);
         }
-        
+
         // Soft NDA logic
         if (ideaData.visibility !== 'public' && !ndaAccepted && !isOwner) {
             // We only show NDA if access is already granted (approved or investor)
@@ -190,7 +195,7 @@ export default function IdeaDetailPage() {
                 setShowNDA(true);
             }
         }
-    }, [ideaData, user, ndaAccepted, accessGranted]);
+    }, [ideaData, user, userMode, ndaAccepted, accessGranted]);
 
     const handleAcceptNDA = async () => {
         if (!user || !ideaId) return;
@@ -256,6 +261,24 @@ export default function IdeaDetailPage() {
         }
     };
 
+    const handleStartBuilding = async () => {
+        if (!ideaData || !user || !isOwner || statusUpdating) return;
+        setStatusUpdating(true);
+        setStatusError("");
+        try {
+            const currentVersion = await transitionIdeaToBuilding(ideaId, user.uid);
+            setIdeaData((current) => current ? { ...current, executionStatus: "Building", currentVersion } : current);
+            const latest = query(collection(db, "ideas", ideaId, "versions"), orderBy("versionNumber", "desc"));
+            const versionSnapshot = await getDocs(latest);
+            setVersions(versionSnapshot.docs.map((item) => ({ id: item.id, ...item.data() } as IdeaVersion)));
+        } catch (error) {
+            console.error("Could not transition idea to Building", error);
+            setStatusError("Could not update this idea. Please try again.");
+        } finally {
+            setStatusUpdating(false);
+        }
+    };
+
     const handleSave = async () => {
         if (!user || hasSaved || saving) return;
         setSaving(true);
@@ -308,7 +331,7 @@ export default function IdeaDetailPage() {
     return (
         <div className="flex-1 min-h-screen bg-[#050507]">
             <div className="max-w-5xl mx-auto px-4 py-12 space-y-12">
-                
+
                 {/* ─── Superior Navigation ─── */}
                 <div className="flex items-center justify-between">
                     <Button
@@ -321,18 +344,18 @@ export default function IdeaDetailPage() {
                     </Button>
 
                     <div className="flex items-center space-x-3">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={handleSave}
                             disabled={hasSaved}
                             className={`w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/[0.05] transition-all ${hasSaved ? 'text-indigo-400 border-indigo-500/30 bg-indigo-500/5' : 'text-zinc-500 hover:text-white hover:bg-white/10'}`}
                         >
                             <BookmarkPlus className={`w-5 h-5 ${hasSaved ? 'fill-indigo-400' : ''}`} />
                         </Button>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => {
                                 navigator.clipboard.writeText(window.location.href);
                                 alert("Refinement link captured.");
@@ -341,9 +364,9 @@ export default function IdeaDetailPage() {
                         >
                             <Share2 className="w-5 h-5" />
                         </Button>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={async () => {
                                 if (!user) { router.push('/login'); return; }
                                 const { getOrCreateChat } = await import("@/lib/messaging");
@@ -354,9 +377,9 @@ export default function IdeaDetailPage() {
                         >
                             <MessageSquare className="w-5 h-5" />
                         </Button>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => setShowReport(true)}
                             className="w-12 h-12 rounded-2xl bg-red-500/5 border border-red-500/10 text-red-400/50 hover:text-red-400 transition-all hover:bg-red-500/10"
                         >
@@ -378,7 +401,7 @@ export default function IdeaDetailPage() {
                         <div className="inline-flex items-center px-4 py-2 rounded-xl text-[10px] font-black bg-white/[0.02] text-zinc-500 border border-white/[0.05] uppercase tracking-[0.2em]">
                             Version v{ideaData.currentVersion || 1}
                         </div>
-                        
+
                         {/* Visibility Badge */}
                         <div className={`inline-flex items-center px-4 py-2 rounded-xl text-[10px] font-black border uppercase tracking-[0.2em] shadow-lg shadow-black/20 ${
                             ideaData.visibility === 'public' ? 'text-green-400 bg-green-500/10 border-green-500/20' :
@@ -395,7 +418,7 @@ export default function IdeaDetailPage() {
                             {ideaData.title}
                         </h1>
                         <div className="flex items-center gap-6">
-                            <button 
+                            <button
                                 onClick={() => router.push(`/user/${ideaData.authorUsername}`)}
                                 className="group flex items-center gap-3"
                             >
@@ -409,9 +432,9 @@ export default function IdeaDetailPage() {
                                     <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">@{ideaData.authorUsername}</p>
                                 </div>
                             </button>
-                            
+
                             <div className="h-8 w-px bg-white/10 mx-2" />
-                            
+
                             <div>
                                 <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest leading-none mb-1">Engagement</p>
                                 <p className="text-sm font-bold text-white capitalize">{ideaData.views?.toLocaleString() || 0} Pulses</p>
@@ -441,10 +464,10 @@ export default function IdeaDetailPage() {
                 )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-12 pt-8">
-                    
+
                     {/* ─── Main Refinement Track ─── */}
                     <div className="space-y-16">
-                        
+
                         {/* Current Execution State */}
                         <section className="space-y-6">
                             <div className="flex items-center justify-between mb-2">
@@ -453,7 +476,7 @@ export default function IdeaDetailPage() {
                             </div>
                             <div className="p-8 sm:p-12 rounded-[40px] bg-[#0a0a0c] border border-white/[0.04] shadow-2xl relative overflow-hidden group">
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[100px] rounded-full -mr-32 -mt-32"></div>
-                                
+
                                 {!accessGranted ? (
                                     <div className="relative z-10 flex flex-col items-center justify-center py-20 text-center space-y-6">
                                         <div className="w-16 h-16 rounded-3xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
@@ -464,17 +487,17 @@ export default function IdeaDetailPage() {
                                             <p className="text-sm text-zinc-500 max-w-sm">The architect has restricted access to this concept. You must request permission to view the execution plan.</p>
                                         </div>
                                         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
-                                            <Button 
+                                            <Button
                                                 onClick={handleRequestAccess}
                                                 disabled={accessRequestStatus !== 'none' || requestingAccess}
                                                 className="flex-1 bg-white text-black hover:bg-zinc-200 rounded-xl h-12 font-bold uppercase tracking-widest text-[10px]"
                                             >
-                                                {requestingAccess ? 'transmitting...' : 
-                                                 accessRequestStatus === 'pending' ? 'Request Pending' : 
-                                                 accessRequestStatus === 'rejected' ? 'Access Denied' : 
+                                                {requestingAccess ? 'transmitting...' :
+                                                 accessRequestStatus === 'pending' ? 'Request Pending' :
+                                                 accessRequestStatus === 'rejected' ? 'Access Denied' :
                                                  'Request Access'}
                                             </Button>
-                                            <Button 
+                                            <Button
                                                 variant="outline"
                                                 onClick={async () => {
                                                     if (!user) { router.push('/login'); return; }
@@ -503,14 +526,14 @@ export default function IdeaDetailPage() {
                             <div className="relative pl-12 space-y-12">
                                 {/* Vertical Line */}
                                 <div className="absolute left-[23px] top-4 bottom-4 w-px bg-gradient-to-b from-indigo-500/50 via-white/10 to-transparent"></div>
-                                
-                                {versions.map((v, idx) => (
+
+                                    {versions.map((v) => (
                                     <div key={v.id} className="relative group">
                                         {/* Timeline Node */}
                                         <div className="absolute -left-[45px] top-1.5 w-12 h-12 flex items-center justify-center">
                                             <div className="w-1.5 h-1.5 rounded-full bg-zinc-800 border-[3px] border-zinc-600 group-hover:border-indigo-500 transition-colors z-10"></div>
                                         </div>
-                                        
+
                                         <div className="space-y-3">
                                             <div className="flex items-center gap-4">
                                                 <span className="text-xs font-black text-white uppercase tracking-widest">Version v{v.versionNumber}</span>
@@ -521,7 +544,7 @@ export default function IdeaDetailPage() {
                                             <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/[0.05] group-hover:border-white/10 transition-all">
                                                 <h4 className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-2">Changelog</h4>
                                                 <p className="text-sm text-zinc-400 font-medium leading-relaxed italic">&ldquo;{v.changelog}&rdquo;</p>
-                                                
+
                                                 <div className="mt-6 pt-4 border-t border-white/[0.03]">
                                                     <h4 className="text-white text-sm font-bold mb-2">Title: {v.titleSnapshot}</h4>
                                                     <p className="text-xs text-zinc-500 line-clamp-3 leading-relaxed">{v.descriptionSnapshot}</p>
@@ -530,7 +553,7 @@ export default function IdeaDetailPage() {
                                         </div>
                                     </div>
                                 ))}
-                                
+
                                 <div className="relative group grayscale">
                                     <div className="absolute -left-[45px] top-1.5 w-12 h-12 flex items-center justify-center">
                                         <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping"></div>
@@ -545,71 +568,73 @@ export default function IdeaDetailPage() {
 
                     {/* ─── Control & Context Pane ─── */}
                     <div className="space-y-8 sticky top-24 h-fit pb-12">
-                        
+
                         {/* Interaction Hub */}
                         <div className="p-8 rounded-[40px] bg-[#0a0a0c] border border-white/[0.04] shadow-2xl space-y-8">
-                            
+
                             {/* Execution Panel */}
                             {isOwner ? (
                                 <div className="space-y-8">
                                     <div className="space-y-4">
                                         <h3 className="text-[10px] font-black text-white uppercase tracking-[0.3em] opacity-40">Architect Controls</h3>
-                                        <Button 
+                                        <Button
                                             className="w-full h-14 bg-indigo-500 text-white rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-xl shadow-indigo-500/20 hover:scale-[1.02] transition-transform"
                                             onClick={() => setShowRefine(true)}
                                         >
                                             <Sparkles className="w-4 h-4 mr-2" />
                                             Propose v{ (ideaData.currentVersion || 1) + 1 } (Refine)
                                         </Button>
-                                        <Button 
+                                        <Button
                                             variant="outline"
                                             className="w-full h-12 bg-white/[0.03] border-white/10 text-zinc-400 rounded-2xl font-bold text-xs hover:text-white"
-                                            onClick={() => alert("Execution status updating is locked in this phase.")}
+                                            onClick={handleStartBuilding}
+                                            disabled={statusUpdating || ideaData.executionStatus === "Building"}
                                         >
-                                            Shift Status to Building
+                                            {statusUpdating ? "Updating..." : ideaData.executionStatus === "Building" ? "Building" : "Shift Status to Building"}
                                         </Button>
+                                        {statusError && <p role="alert" className="text-xs text-red-400">{statusError}</p>}
                                     </div>
 
                                     {/* Team Management Section */}
                                     <div className="pt-8 border-t border-white/[0.04]">
-                                        <TeamManagement 
-                                            ideaId={ideaId} 
-                                            ideaTitle={ideaData.title} 
-                                            creatorId={user.uid} 
+                                        <TeamManagement
+                                            ideaId={ideaId}
+                                            ideaTitle={ideaData.title}
+                                            creatorId={user.uid}
                                         />
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     <h3 className="text-[10px] font-black text-white uppercase tracking-[0.3em] opacity-40">Collaboration Layer</h3>
-                                    <Button 
+                                    <Button
                                         onClick={handleJoinRequest}
                                         disabled={joinStatus !== 'none' || isJoining}
                                         className={`w-full h-14 rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-xl transition-transform hover:scale-[1.02] ${
-                                            joinStatus === 'approved' ? 'bg-green-500 text-white' : 
-                                            joinStatus === 'pending' ? 'bg-zinc-800 text-zinc-500' : 
+                                            joinStatus === 'approved' ? 'bg-green-500 text-white' :
+                                            joinStatus === 'pending' ? 'bg-zinc-800 text-zinc-500' :
                                             'bg-white text-black hover:bg-zinc-200'
                                         }`}
                                     >
-                                        {isJoining ? 'transmitting...' : 
-                                         joinStatus === 'approved' ? 'Active Member' : 
-                                         joinStatus === 'pending' ? 'Request Transmitted' : 
+                                        {isJoining ? 'transmitting...' :
+                                         joinStatus === 'approved' ? 'Active Member' :
+                                         joinStatus === 'pending' ? 'Request Transmitted' :
                                          'Request to join team'}
                                     </Button>
-                                    
-                                    <Button 
+
+                                    <Button
                                         onClick={async () => {
                                             if (!user) { router.push('/login'); return; }
                                             const { getOrCreateChat } = await import("@/lib/messaging");
                                             const chatId = await getOrCreateChat(user.uid, ideaData.userId);
                                             router.push(`/messages/${chatId}`);
                                         }}
-                                        variant="ghost" 
+                                        variant="ghost"
                                         className="w-full h-12 bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 font-bold text-xs rounded-2xl"
                                     >
                                         Message Architect
                                     </Button>
-                                    
+
                                     {joinStatus === 'approved' && (
                                         <div className="p-4 bg-green-500/5 border border-green-500/10 rounded-2xl">
                                             <p className="text-[9px] font-black text-green-400 uppercase tracking-widest mb-1">Status: Operational</p>
@@ -623,9 +648,9 @@ export default function IdeaDetailPage() {
                             {ideaData.githubUrl && (
                                 <div className="space-y-4 pt-4 border-t border-white/[0.04]">
                                     <h3 className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em]">Execution Artifacts</h3>
-                                    <a 
-                                        href={ideaData.githubUrl} 
-                                        target="_blank" 
+                                    <a
+                                        href={ideaData.githubUrl}
+                                        target="_blank"
                                         rel="noopener noreferrer"
                                         className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.03] border border-white/[0.05] hover:bg-white/[0.08] transition-all group"
                                     >
@@ -685,22 +710,23 @@ export default function IdeaDetailPage() {
                 </div>
 
                 {/* Trust System Modals */}
-                <SoftNDAModal 
-                    isOpen={showNDA} 
-                    onAccept={handleAcceptNDA} 
-                    ideaTitle={ideaData.title} 
+                <SoftNDAModal
+                    isOpen={showNDA}
+                    onAccept={handleAcceptNDA}
+                    ideaTitle={ideaData.title}
                 />
-                <ReportModal 
-                    isOpen={showReport} 
-                    onClose={() => setShowReport(false)} 
-                    onSubmit={handleReport} 
-                    ideaTitle={ideaData.title} 
+                <ReportModal
+                    isOpen={showReport}
+                    onClose={() => setShowReport(false)}
+                    onSubmit={handleReport}
+                    ideaTitle={ideaData.title}
                 />
-                
-                <RefineIdeaModal 
+
+                <RefineIdeaModal
                     isOpen={showRefine}
                     onClose={() => setShowRefine(false)}
                     ideaId={ideaId}
+                    ownerUid={ideaData.userId}
                     currentTitle={ideaData.title}
                     currentIdea={ideaData.idea}
                     currentStatus={ideaData.executionStatus || 'Thinking'}

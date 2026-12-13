@@ -1,52 +1,63 @@
 import { NextResponse } from 'next/server';
 import { Client } from '@notionhq/client';
+import { verifyUserToken } from '@/lib/server/firebase-admin';
+import {
+  extractNotionBearerToken,
+  getNotionSyncAllowedUids,
+  isNotionSyncUidAllowed,
+  notionTestCaseBatchSchema,
+  type NotionTestCase,
+} from '@/lib/server/notion-sync';
 
 // Initialize Notion client
 const notion = new Client({ auth: process.env.NOTION_API_KEY });
 const databaseId = process.env.NOTION_DATABASE_ID;
 
-interface TestCase {
-  title: string;
-  feature: string;
-  description: string;
-  steps: string;
-  expected: string;
-  status: string;
-  priority: string;
-  assigned: string;
-}
-
 export async function POST(request: Request) {
-  if (!process.env.NOTION_API_KEY || !databaseId) {
+  const allowedUids = getNotionSyncAllowedUids();
+  if (!allowedUids.length || !process.env.NOTION_API_KEY || !databaseId) {
     return NextResponse.json(
-      { error: 'Missing Notion configuration. Check NOTION_API_KEY and NOTION_DATABASE_ID in environment variables.' },
-      { status: 500 }
+      { error: 'Notion sync is not configured.' },
+      { status: 503 }
     );
   }
 
-  try {
-    const body = await request.json();
-    const { testCases } = body;
+  const token = extractNotionBearerToken(request.headers.get('authorization'));
+  if (!token) {
+    return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+  }
 
-    if (!Array.isArray(testCases)) {
-      return NextResponse.json(
-        { error: 'Invalid input format. Expected { "testCases": [...] }' },
-        { status: 400 }
-      );
-    }
+  let uid: string;
+  try {
+    uid = (await verifyUserToken(token)).uid;
+  } catch {
+    return NextResponse.json({ error: 'Invalid or expired session token.' }, { status: 401 });
+  }
+
+  if (!isNotionSyncUidAllowed(uid, allowedUids)) {
+    return NextResponse.json({ error: 'Not authorized to sync test cases.' }, { status: 403 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 });
+  }
+
+  const parsed = notionTestCaseBatchSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid test case payload.' }, { status: 400 });
+  }
+
+  try {
 
     let createdCount = 0;
     let updatedCount = 0;
-    const errors = [];
+    const errors: Array<{ title: string; error: string }> = [];
 
-    // Process each testcase
-    for (const testCase of testCases as TestCase[]) {
+    for (const testCase of parsed.data.testCases) {
       try {
-        if (!testCase.title) {
-          errors.push({ title: 'Unknown', error: 'Missing title' });
-          continue;
-        }
-
         // Query if test case exists by title
         const existingPages = await notion.databases.query({
           database_id: databaseId,
@@ -62,24 +73,24 @@ export async function POST(request: Request) {
         const properties = buildNotionProperties(testCase);
 
         if (existingPages.results.length > 0) {
-          // Update existing page
           const pageId = existingPages.results[0].id;
+          const updateProperties: Parameters<typeof notion.pages.update>[0]["properties"] = properties;
           await notion.pages.update({
             page_id: pageId,
-            properties: properties as any,
+            properties: updateProperties,
           });
           updatedCount++;
         } else {
-          // Create new page
+          const createProperties: Parameters<typeof notion.pages.create>[0]["properties"] = properties;
           await notion.pages.create({
             parent: { database_id: databaseId },
-            properties: properties as any,
+            properties: createProperties,
           });
           createdCount++;
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(`Error processing testcase "${testCase.title}":`, err);
-        errors.push({ title: testCase.title, error: err.message });
+        errors.push({ title: testCase.title, error: 'Failed to sync this test case.' });
       }
     }
 
@@ -89,17 +100,17 @@ export async function POST(request: Request) {
       updated: updatedCount,
       errors: errors.length > 0 ? errors : undefined,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error parsing request:', error);
     return NextResponse.json(
-      { error: 'Internal server error while syncing test cases.', detail: error.message },
+      { error: 'Internal server error while syncing test cases.' },
       { status: 500 }
     );
   }
 }
 
 // Helper to map JSON to Notion properties
-function buildNotionProperties(testCase: TestCase) {
+function buildNotionProperties(testCase: NotionTestCase) {
   return {
     'Test Name': {
       title: [
