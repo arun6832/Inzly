@@ -173,3 +173,36 @@ Detailed user routes, role behavior, data flows and collection map are also in a
 - Malformed siblings are not duplicate files: the profile sibling omits profile edit/delete; chat sibling now shares messaging data operations but retains a distinct generated route/UI. Do not remove without a route migration plan.
 - Product access cannot be safely completed without canonical data requirements and Firebase Rules. No rule or deployment config was found.
 - See INZLY_USER_JOURNEY_AUDIT.md, INZLY_SECURITY_AUDIT.md and INZLY_MASTER_CHECKLIST.md for staged findings and status.
+
+## 15 Dec 2026 working-tree reconciliation
+
+- Actual branch: `developing`; the 14 Dec snapshot's `main` branch label is stale for this checkout. Pre-existing untracked Intelligence files and `project_structure.txt` were preserved.
+- Current local checks: TypeScript passes; Vitest 39/39 passes; ESLint reports 0 errors and 21 warnings. Production build compiles and then fails in the Windows Next TypeScript worker on `.next/cache/.tsbuildinfo` slash normalization.
+- No checked-in Firestore/Storage Rules or Firebase deployment config, Firebase CLI, Java runtime, or Rules testing package was found. No deployed project was contacted and no secret values were accessed.
+- Idea drafts/revisions now have Zod write-boundary validation in `src/lib/ideaLifecycle.ts`. Non-owner profile portfolio queries filter to explicit public visibility. These local changes do not establish deployed authorization.
+- For current task evidence and unresolved dependencies, see `INZLY_MASTER_CHECKLIST.md` task records and the 15 Dec addenda in the data model, security, regression and technical debt documents.
+
+## 15 Dec 2026 cycle result
+
+- **API-INT-01 | P0 | TESTED.** Added seven mocked Intelligence route security tests; route behavior prevents provider use before authentication and validation and checks ownership before exposing/updating/deleting records. Safe generic errors replace caught exception details. Files: `src/app/api/intelligence/routes.test.ts`, three route handlers and security audit. Verification: Vitest 46/46 and TypeScript passes. Emulator/deployed security is NOT VERIFIED.
+- **BLD-01 | P1 | FIXED.** Next 16.2.1 with incremental TS cache on Windows reproduced a slash-normalization assertion after successful compilation. `incremental:false` retained strict validation and production build passed. Files: `tsconfig.json`; see technical debt record.
+- **ROUTE-01 | P1 | TESTED.** Build manifest confirms both malformed profile and messaging siblings are separate generated routes; route behavior and navigation references are documented in `INZLY_SECURITY_DECISIONS.md`. No consolidation/deletion performed. Browser compatibility remains NOT VERIFIED.
+- Latest checks: Vitest 46/46; `npx tsc --noEmit --incremental false` passes; ESLint 0 errors/12 warnings; `npm run build` passes after the tsconfig correction. Rules and production Firebase remain NOT VERIFIED/BLOCKED.
+
+## Current gate reconciliation — 15 Dec 2026
+
+- Historical summary tables above include pre-stabilization 39-test/21-warning/build-failure snapshots; the later verified state is 46/46 tests, TypeScript pass, ESLint 0 errors/12 warnings, build pass.
+- **FIREBASE-READY-01 | P0 | BLOCKED.** Local check found no Firebase CLI, Java, `@firebase/rules-unit-testing`, emulator config, Firestore/Storage Rules, or indexes file. No environment values or Firebase endpoints accessed. Setup steps are in `INZLY_FIREBASE_NON_PRODUCTION_SETUP.md`.
+- **CONTRACTS-01 | P1 | IN PROGRESS.** Idea lifecycle remains the only canonical shared collection write contract. Current writer inventory does not establish like/vote ledger or all legacy fields. No schema/migration was inferred in this cycle.
+- **RELEASE-01 | P1 | IN PROGRESS.** Fresh local checks passed (49 tests, TypeScript and build); 12 lint warnings remain. No CI or browser execution was available.
+- **PROBLEM-CONTRACT-01 | P1 | TESTED.** The create page now parses a strict source-derived problem payload before writing; identity/status/time remain separately injected. Three tests cover valid/invalid payloads and observed legacy aliases. Rules are not present, so runtime schema validation is not an authorization control.
+- Prior cycle result after problem-contract tests: 49/49 Vitest, TypeScript pass, ESLint 0 errors/12 warnings, production build pass. This is superseded by the current release preparation record below. Emulator/browser/CI/production verification remains NOT RUN.
+
+## Current security and release preparation — 15 Dec 2026
+
+- **SEC-APPROVAL-01 | P0 | IN PROGRESS.** Ten product authorization decisions are recorded in `INZLY_PRODUCT_APPROVAL_REGISTER.md`; all approvals remain NOT STARTED. No recommendation was treated as policy.
+- **INTEGRITY-DESIGN-01 | P1 | IN PROGRESS.** Six source-based core integrity designs are recorded in `INZLY_CORE_INTEGRITY_DESIGN.md`; no production-facing writers changed pending key/lifecycle approval.
+- **BROWSER-01 | P1 | NOT VERIFIED.** Playwright is recommended; no framework package/config/spec/CI workflow is installed. Node 20.11.1 meets Next 16's minimum; current Playwright documentation requires Node 22/24/26. No dependency or browser install performed.
+- **LINT-01 | P1 | FIXED.** Fresh ESLint passes with 0 errors and 0 warnings; no suppressions.
+- **CI-01 | P1 | NOT VERIFIED.** No checked-in workflow or approved CI runner; current build result is local.
+- Latest local validation: Vitest 49/49, TypeScript pass, lint 0 errors/0 warnings, production build pass. Firebase Emulator: unavailable/not run. Browser: not run. Production: not verified.

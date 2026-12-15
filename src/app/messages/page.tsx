@@ -9,6 +9,14 @@ import Link from "next/link";
 import { MessageSquare, User, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
+function formatChatTime(value: Chat["updatedAt"]): string {
+    if (value && typeof value === "object" && "toDate" in value && typeof value.toDate === "function") {
+        return value.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    if (value instanceof Date) return value.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return "";
+}
+
 export default function MessagesDashboard() {
     const { user } = useAuth();
     const [chats, setChats] = useState<Chat[]>([]);
@@ -106,7 +114,7 @@ export default function MessagesDashboard() {
                                                 <span className="ml-2 text-indigo-400/60 font-medium text-xs">@{chat.otherUser?.username}</span>
                                             </h3>
                                             <span className="text-[10px] text-zinc-600 font-bold uppercase shrink-0">
-                                                {(chat.updatedAt as any)?.toDate ? new Date((chat.updatedAt as any).toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                                                {formatChatTime(chat.updatedAt)}
                                             </span>
                                         </div>
                                         <p className="text-zinc-400 text-sm truncate pr-8">

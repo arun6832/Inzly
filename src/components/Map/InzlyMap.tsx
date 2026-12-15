@@ -102,7 +102,6 @@ export default function InzlyMap() {
     const [showProblems, setShowProblems] = useState(true);
     const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
     const [userCity, setUserCity] = useState<string | null>(null);
-    const [mounted, setMounted] = useState(true);
 
     useEffect(() => {
         if (navigator.geolocation) {
@@ -220,17 +219,6 @@ export default function InzlyMap() {
     const mapCenter: [number, number] = userLocation
         ? [userLocation.lat, userLocation.lng]
         : DEFAULT_CENTER;
-
-    if (!mounted) {
-        return (
-            <div className="w-full h-full flex items-center justify-center bg-[#0d0d18]">
-                <div className="flex flex-col items-center gap-2">
-                    <Loader2 className="w-6 h-6 animate-spin text-indigo-400" />
-                    <p className="text-[10px] uppercase font-bold tracking-widest text-zinc-600">Syncing Engine...</p>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <div className="relative w-full h-full">

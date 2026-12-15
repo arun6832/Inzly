@@ -5,15 +5,13 @@ import { useAuth } from "@/lib/AuthContext";
 import { useRouter } from "next/navigation";
 import { collection, query, where, getDocs, orderBy, doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { 
-    LayoutDashboard, 
     Lightbulb, 
     Users, 
     Shield, 
     History, 
     ArrowUpRight, 
-    MessageSquare, 
     Check, 
     X,
     Clock,
@@ -46,7 +44,7 @@ interface InboundRequest {
     requesterUsername: string;
     type: 'join' | 'access';
     status: 'pending' | 'approved' | 'rejected';
-    timestamp: any;
+    timestamp: { seconds?: number; toDate?: () => Date } | Date | number | string | null;
     message?: string;
 }
 
@@ -56,7 +54,21 @@ interface AuditLog {
     ideaTitle: string;
     userName: string;
     userUsername: string;
-    timestamp: any;
+    timestamp: { seconds?: number; toDate?: () => Date } | Date | number | string | null;
+}
+
+function timestampSeconds(value: InboundRequest["timestamp"]): number {
+    if (value instanceof Date) return value.getTime() / 1000;
+    if (typeof value === "number") return value;
+    if (typeof value === "string") return Date.parse(value) / 1000 || 0;
+    return value && "seconds" in value && typeof value.seconds === "number" ? value.seconds : 0;
+}
+
+function formatTimestamp(value: AuditLog["timestamp"]): string {
+    if (value instanceof Date) return value.toLocaleString();
+    if (typeof value === "number") return new Date(value).toLocaleString();
+    if (typeof value === "string") return new Date(value).toLocaleString();
+    return value && "toDate" in value && typeof value.toDate === "function" ? value.toDate().toLocaleString() : "Recent";
 }
 
 export default function DashboardPage() {
@@ -132,7 +144,7 @@ export default function DashboardPage() {
                         });
                     }
                     
-                    setRequests(allReqs.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)));
+                    setRequests(allReqs.sort((a, b) => timestampSeconds(b.timestamp) - timestampSeconds(a.timestamp)));
 
                     // 3. Fetch Audit Logs (NDA signs)
                     const ndaQ = query(collection(db, "nda_acceptance"), where("ideaId", "in", myIdeaIds.slice(0, 10)));
@@ -152,7 +164,7 @@ export default function DashboardPage() {
                             timestamp: data.timestamp
                         });
                     }
-                    setAuditLogs(logs.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)));
+                    setAuditLogs(logs.sort((a, b) => timestampSeconds(b.timestamp) - timestampSeconds(a.timestamp)));
                 }
 
                 // 4. Fetch Collaborations (Ideas I've joined)
@@ -175,7 +187,7 @@ export default function DashboardPage() {
         };
 
         fetchDashboardData();
-    }, [user]);
+    }, [user, router]);
 
     const handleAction = async (req: InboundRequest, action: 'approved' | 'rejected') => {
         try {
@@ -389,7 +401,7 @@ export default function DashboardPage() {
                                                 </div>
                                             </div>
                                             <p className="text-[9px] font-black text-zinc-700 uppercase">
-                                                {log.timestamp?.toDate ? log.timestamp.toDate().toLocaleString() : 'Recent'}
+                                                {formatTimestamp(log.timestamp)}
                                             </p>
                                         </div>
                                     ))}

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { 
     collection, 
     query, 
-    where, 
     getDocs, 
     limit, 
     orderBy,
@@ -14,7 +13,6 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
-import { Input } from "./ui/input";
 import { Search, User, Lightbulb, ArrowRight, X, Command } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -221,7 +219,7 @@ export default function GlobalSearch() {
                                 </>
                             ) : queryText.length >= 2 ? (
                                 <div className="py-12 text-center">
-                                    <p className="text-zinc-500 text-sm">No matches found for "{queryText}"</p>
+                                    <p className="text-zinc-500 text-sm">No matches found for &quot;{queryText}&quot;</p>
                                 </div>
                             ) : (
                                 <div className="py-8 px-4">

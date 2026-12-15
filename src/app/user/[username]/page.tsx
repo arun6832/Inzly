@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { collection, query, where, getDocs, orderBy, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { deleteUser } from "firebase/auth";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
-import { User, MapPin, Heart, Lightbulb, ChevronRight, MessageSquare, ArrowLeft, Edit3, Trash2, X, Save, ShieldCheck, ShieldAlert } from "lucide-react";
+import { MapPin, Heart, Lightbulb, ChevronRight, MessageSquare, ArrowLeft, Edit3, Trash2, X, Save, ShieldCheck, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -87,6 +87,7 @@ export default function ProfilePage() {
                 const ideasQ = query(
                     ideasRef,
                     where("userId", "==", userData.id),
+                    ...(currentUser?.uid === userData.id ? [] : [where("visibility", "==", "public")]),
                     orderBy("createdAt", "desc")
                 );
                 const ideasSnap = await getDocs(ideasQ);
@@ -112,7 +113,7 @@ export default function ProfilePage() {
         };
 
         if (params.username) fetchProfileAndIdeas();
-    }, [params.username]);
+    }, [params.username, currentUser?.uid]);
 
     const openEdit = () => {
         setEditName(profile?.name || "");
@@ -169,9 +170,9 @@ export default function ProfilePage() {
             await deleteDoc(doc(db, "users", profile.id));
             await deleteUser(currentUser);
             router.push("/");
-        } catch (err: any) {
+        } catch (err) {
             console.error("Deletion failed", err);
-            if (err.code === "auth/requires-recent-login") {
+            if (typeof err === "object" && err !== null && "code" in err && err.code === "auth/requires-recent-login") {
                 alert("For security, please log out and log back in before deleting your account.");
             } else {
                 alert("Failed to delete account. Please try again.");
@@ -252,7 +253,7 @@ export default function ProfilePage() {
 
                                 {profile.bio && (
                                     <p className="text-zinc-400 text-sm leading-relaxed px-4 italic">
-                                        "{profile.bio}"
+                                        &ldquo;{profile.bio}&rdquo;
                                     </p>
                                 )}
 
@@ -354,7 +355,7 @@ export default function ProfilePage() {
                                                             {idea.title}
                                                         </h3>
                                                         <p className="text-sm text-zinc-500 line-clamp-1 italic font-medium">
-                                                            "{idea.problem}"
+                                                            &ldquo;{idea.problem}&rdquo;
                                                         </p>
                                                     </div>
                                                     <div className="flex items-center gap-6 shrink-0">

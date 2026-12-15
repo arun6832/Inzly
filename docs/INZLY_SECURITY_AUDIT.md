@@ -13,7 +13,17 @@ The Notion sync route was unauthenticated in the pre-existing source. The curren
 
 No claim is made that production Firebase is secure. Deployed rules/configuration require an authorized operator and safe inspection.
 
+## 15 Dec 2026 reconciliation
+
+- **S-01 — P0 — BLOCKED.** Rechecked the working tree for Firebase rules/config filenames and command/package availability. No `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc`, Firebase CLI, Java runtime, or `@firebase/rules-unit-testing` is available. No `.env`/credential values were read, no remote project was contacted, and no rules were drafted or deployed. Obtain approved deployed-rule exports and a non-production Firebase setup before implementation.
+- The proposed matrix in `INZLY_FIREBASE_RULES_PROPOSAL.md` remains explicitly non-executable and is not adopted policy. Product-owner decisions listed there remain unresolved; no authorization has been inferred.
+- **S-06 — P1 — FIXED (UI/query only).** Other users' profile portfolios now query only explicit public ideas. Owners retain their own complete portfolio. This reduces accidental presentation of restricted/investor metadata but does not prove or enforce read denial; Rules remain NOT VERIFIED.
+- **D-02 — P0 — TESTED.** Idea draft and revision writes validate against Zod contracts before Firestore batches/transactions. This does not validate client bypasses or replace Rules.
+- Intelligence API ownership/authentication remains NOT VERIFIED at route-test depth; source review is not an authorization test.
+
 The detailed collection-by-collection non-executable policy proposal and approval list is in [`INZLY_FIREBASE_RULES_PROPOSAL.md`](./INZLY_FIREBASE_RULES_PROPOSAL.md). Local availability check found no Firebase CLI, Java runtime, `@firebase/rules-unit-testing`, rule source, or emulator config. Emulator security verification is **BLOCKED** pending an approved non-production setup; no rules were invented or deployed.
+
+That proposal now includes both a persona boundary matrix (visitor through moderator) and per-collection candidate permissions. Both remain unapproved design guidance, not active authorization policy.
 
 ## Evidence and status
 
@@ -31,8 +41,8 @@ The detailed collection-by-collection non-executable policy proposal and approva
 | Saved ideas | Client writes userId/ideaId. | Rules absent; ownership unverified. |
 | Reports | Idea detail adds a report from current UID. | Rules absent; no moderator queue/review flow found. |
 | Images | QuestionItem uploads to Storage. | Rules absent; type/size/path enforcement unverified. |
-| Intelligence API auth | API extracts bearer token and verifies with Firebase Admin. | Source check present; test coverage currently helper-focused. |
-| Intelligence record ownership | Update/get/delete handlers check owner. | Source check present; add route-level authorization tests. |
+| Intelligence API auth | API extracts bearer token and verifies with Firebase Admin. | 7 mocked route tests cover missing/invalid bearer and valid auth; deployed Admin identity NOT VERIFIED. |
+| Intelligence record ownership | List/create/get/update/delete handlers scope or check authenticated owner. | 7 mocked route tests cover foreign read/update/delete attempts and valid owner route behavior; Rules/Admin deployment NOT VERIFIED. |
 | Intelligence rate limit | Module-level Map holds timestamps. | CONFIRMED deployment limitation: process restart/instances reset or split the cap. |
 | Notion sync caller | Route now verifies ID token and exact UID allowlist before parsing/writing. | 6 route tests pass, including rejected Firebase token. |
 | Notion payload | Strict Zod schema: title, optional bounded text, max 100 rows. | 4 schema/allowlist tests pass. |
@@ -77,6 +87,7 @@ No UID values or Notion/API key values are stored in the repository. Deployment 
 - Notion route: no allowlist, missing bearer, non-allowlisted UID, invalid schema and valid allowlisted request.
 - Notion schema: missing title, unexpected field and >100 rows rejected.
 - Intelligence helper tests: bearer extraction, analysis schema/parser, record owner equality, prompt behavior.
+- Intelligence route tests: missing/invalid bearer, valid user, invalid payload, provider failure, foreign-record read/update/delete (including both update handlers), safe errors, and side-effect order. All seven route tests are mocked; no Rules or live Admin/AI provider access is tested.
 
 ### Blocked until rules source/emulator decision
 
@@ -90,7 +101,7 @@ No UID values or Notion/API key values are stored in the repository. Deployment 
 - Storage unauthorized path, file size and MIME constraints.
 - Account deletion cleanup and retry/idempotency.
 
-No Firebase Emulator tests were executed in this pass. Check whether Firebase CLI, Java, and rules-unit-testing are installed before selecting a test harness; do not connect tests to production.
+No Firebase Emulator tests were executed in the 15 Dec snapshot. Current availability and setup instructions are in `INZLY_FIREBASE_NON_PRODUCTION_SETUP.md`; no connection to Firebase was attempted.
 
 ## External verification needed
 
@@ -114,3 +125,27 @@ No Firebase Emulator tests were executed in this pass. Check whether Firebase CL
 - [ ] Define trusted Catalyst entitlement.
 - [ ] Add emulator tests after approved non-production tooling/configuration is available; policy proposal created, no rules drafted.
 - [ ] Complete privacy/data retention and deletion behavior.
+
+## 15 Dec 2026 — Intelligence API route tests and policy decisions
+
+- **SEC-DEC-01 | P0 | IN PROGRESS.** Added [`INZLY_SECURITY_DECISIONS.md`](./INZLY_SECURITY_DECISIONS.md) with observed behavior, risks, options, recommended defaults and mandatory approval flags for each unresolved policy area, plus non-production setup. No executable Rules drafted. Tests: none; policy record. Verification: compared against Rules proposal and source audit. Dependency: product-owner approval and non-production setup.
+- **API-INT-01 | P0 | TESTED.** Root cause: Intelligence routes had helper-level tests only and returned exception details in several error paths; Groq construction also occurred at module load before auth/validation. Changed route handlers and added `routes.test.ts`. Tests cover missing/invalid token, valid owner, foreign read/update/delete (including both update endpoints), malformed data, provider failure, and prevention of provider/database operations on rejected requests. Verification: Vitest 46/46. Firebase Rules, deployed Admin identity and real provider are NOT VERIFIED.
+- **BLD-01 | P1 | FIXED.** Root cause: with TypeScript incremental checking enabled, Next 16.2.1's Windows build worker compared slash and backslash forms of `.next/cache/.tsbuildinfo`. `incremental` is now false in `tsconfig.json`; strict type checking remains enabled. Verification: clean `next build` completed compilation, TypeScript, page generation and route output. Dependency: confirm in supported CI/another Windows environment.
+- Intelligence analysis routes no longer include caught exception text in client responses. Auth/provider classification still relies partly on SDK error message text and should be revisited if Firebase SDK error shapes change.
+- No emulator, browser or production security verification was performed. Collection rules, Catalyst entitlement, Storage, chat membership and other Firebase-backed access remain BLOCKED/NOT VERIFIED.
+
+## Current security gate reconciliation — 15 Dec 2026
+
+- Decision state and owner approvals are summarized in [`INZLY_SECURITY_GATE_REPORT.md`](./INZLY_SECURITY_GATE_REPORT.md). Recommendations in the decisions document remain unapproved.
+- Local readiness check: Firebase CLI absent; Java absent; Emulator Suite unavailable because CLI is absent; `@firebase/rules-unit-testing` absent; no `firestore.rules`, `storage.rules`, `firebase.json`, `.firebaserc`, or Firestore indexes file found. No secrets/environment values read and no Firebase connection attempted.
+- **SEC-GATE-01 | P0 | IN PROGRESS.** Files: `INZLY_SECURITY_GATE_REPORT.md`. Tests: none. Verification: reconciled decision document, Rules proposal and source audit. Dependency: product-owner approval.
+- **FIREBASE-READY-01 | P0 | BLOCKED.** Files: `INZLY_FIREBASE_NON_PRODUCTION_SETUP.md`. Tests: none; tooling/config absent. Verification: local command, package and filename availability only. Dependencies: authorized non-production project, compatible Java/CLI, approved Rules/index requirements and CI.
+- **RULES-01 | P0 | BLOCKED.** No executable Rules authored. Dependencies: approved decisions, confirmed shapes and authorized non-production config.
+- Fresh local API tests pass 7/7 within the 46/46 suite. They establish mocked route behavior only; Rules and production authorization remain NOT VERIFIED.
+- Current local suite is now 49/49 after three problem contract tests were added; API route coverage remains 7 mocked tests. Emulator and production verification remain NOT RUN.
+
+## Product approval and environment preparation — 15 Dec 2026
+
+- **SEC-APPROVAL-01 | P0 | IN PROGRESS.** Added `INZLY_PRODUCT_APPROVAL_REGISTER.md` for profile, ideas, Catalyst, collaborators, request lifecycle, NDA, chats, voting/moderation, Storage and deletion/retention. Each decision is NOT STARTED; no recommendation is treated as approved. Tests: none. Verification: source and prior security decision review. Dependency: product-owner approval.
+- **FIREBASE-READY-02 | P0 | BLOCKED.** Node v20.11.1/npm 10.8.1 are available; Node meets Next 16's documented 20.9 minimum. Firebase CLI, Java, Rules testing package and emulator configuration remain absent. Files: `INZLY_PRODUCT_APPROVAL_REGISTER.md`, `INZLY_FIREBASE_NON_PRODUCTION_SETUP.md`. No install or remote access. Dependency: operator approval for setup and authorized non-production config.
+- No Rules, production-facing integrity writers, or migrations were changed in this cycle. Current Firebase authorization remains BLOCKED/NOT VERIFIED.

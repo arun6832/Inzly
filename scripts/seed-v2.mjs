@@ -172,7 +172,7 @@ async function seed() {
         };
 
         try {
-            const docRef = await addDoc(collection(db, "ideas"), ideaData);
+            await addDoc(collection(db, "ideas"), ideaData);
             successCount++;
             if (successCount % 10 === 0) {
                 console.log(`  [${successCount}/100] ✅ Pushed...`);

@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet.heat";
-import { HotZone } from "@/lib/geoUtils";
 
 if (typeof window !== "undefined") {
     const originalGetContext = HTMLCanvasElement.prototype.getContext;

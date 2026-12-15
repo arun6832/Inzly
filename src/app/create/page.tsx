@@ -16,6 +16,7 @@ import { Github } from "@/components/icons";
 import { getCurrentLocation, getNearestCity, encodeGeohash, ExecutionStatus } from "@/lib/geoUtils";
 import { includeRequestedProblem } from "@/lib/problemSelection";
 import { createIdeaWithInitialVersion } from "@/lib/ideaLifecycle";
+import { problemCreateSchema } from "@/lib/problemContracts";
 
 const CATEGORIES = [
     "SaaS",
@@ -128,7 +129,7 @@ export default function CreateIdeaPage() {
                 const city = getNearestCity(pos.lat, pos.lng);
                 loc = { ...pos, city };
                 setUserLocation(loc);
-            } catch (err) {
+            } catch {
                 setError("Location access is required to participate. Please enable location permissions.");
                 setIsSubmitting(false);
                 return;
@@ -137,19 +138,22 @@ export default function CreateIdeaPage() {
 
         try {
             if (mode === "problem") {
-                await addDoc(collection(db, "problems"), {
+                const problem = problemCreateSchema.parse({
                     title,
                     description,
                     category,
-                    userId: user.uid,
-                    createdAt: serverTimestamp(),
-                    status: "open",
                     location: {
                         lat: loc.lat,
                         lng: loc.lng,
                         city: loc.city,
-                        geohash: encodeGeohash(loc.lat, loc.lng)
-                    }
+                        geohash: encodeGeohash(loc.lat, loc.lng),
+                    },
+                });
+                await addDoc(collection(db, "problems"), {
+                    ...problem,
+                    userId: user.uid,
+                    createdAt: serverTimestamp(),
+                    status: "open",
                 });
             } else {
                 await createIdeaWithInitialVersion({

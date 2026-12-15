@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { collection, query, where, getDocs, limit, orderBy } from "firebase/firestore";
+import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -151,7 +151,7 @@ export default function ProfilePage() {
 
                                 {profile.bio && (
                                     <p className="text-zinc-400 text-sm leading-relaxed px-4 italic">
-                                        "{profile.bio}"
+                                        &ldquo;{profile.bio}&rdquo;
                                     </p>
                                 )}
 
@@ -230,7 +230,7 @@ export default function ProfilePage() {
                                                         {idea.title}
                                                     </h3>
                                                     <p className="text-sm text-zinc-500 line-clamp-1 italic font-medium">
-                                                        "{idea.problem}"
+                                                        &ldquo;{idea.problem}&rdquo;
                                                     </p>
                                                 </div>
                                                 

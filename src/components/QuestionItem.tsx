@@ -11,6 +11,7 @@ import { MessageCircle, Image as ImageIcon, X, ThumbsUp } from "lucide-react";
 import { containsSpam } from "@/lib/filter";
 import { v4 as uuidv4 } from 'uuid'; // Standard practice for unique file names
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import { doc, updateDoc, increment } from "firebase/firestore";
 
 interface Answer {
@@ -239,7 +240,7 @@ export default function QuestionItem({ question }: { question: Question }) {
                                 {ans.text && <p className="text-zinc-300 text-base leading-relaxed">{ans.text}</p>}
                                 {ans.imageUrl && (
                                     <div className="mt-3 rounded-2xl overflow-hidden border border-white/[0.08] inline-block max-w-full shadow-lg">
-                                        <img src={ans.imageUrl} alt="Answer attachment" className="max-h-[300px] object-contain bg-black/50" />
+                                        <Image src={ans.imageUrl} alt="Answer attachment" width={600} height={400} unoptimized className="h-auto w-auto max-h-[300px] object-contain bg-black/50" />
                                     </div>
                                 )}
                                 <div className="pt-3">
@@ -278,7 +279,7 @@ export default function QuestionItem({ question }: { question: Question }) {
 
                             {imagePreview && (
                                 <div className="relative inline-block mt-3">
-                                    <img src={imagePreview} alt="Preview" className="max-h-40 rounded-xl border border-white/10 shadow-lg" />
+                                    <Image src={imagePreview} alt="Preview" width={400} height={300} unoptimized className="h-auto w-auto max-h-40 rounded-xl border border-white/10 shadow-lg" />
                                     <Button
                                         size="icon"
                                         variant="destructive"

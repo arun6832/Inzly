@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { collection, query, where, getDocs, doc, updateDoc, serverTimestamp, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export default function TeamManagement({ ideaId, ideaTitle, creatorId }: { ideaI
     const [requests, setRequests] = useState<Request[]>([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchRequests = async () => {
+    const fetchRequests = useCallback(async () => {
         try {
             const q = query(collection(db, "collaborationRequests"), where("ideaId", "==", ideaId));
             const snap = await getDocs(q);
@@ -48,11 +48,11 @@ export default function TeamManagement({ ideaId, ideaTitle, creatorId }: { ideaI
         } finally {
             setLoading(false);
         }
-    };
+    }, [ideaId]);
 
     useEffect(() => {
         fetchRequests();
-    }, [ideaId]);
+    }, [fetchRequests]);
 
     const handleAction = async (requestId: string, requesterId: string, action: 'approved' | 'rejected') => {
         try {

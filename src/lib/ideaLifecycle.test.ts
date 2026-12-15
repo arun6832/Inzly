@@ -49,6 +49,15 @@ describe("transitionIdeaToBuilding", () => {
     expect(mocks.batch.commit).toHaveBeenCalledOnce();
   });
 
+  it("rejects invalid idea data before opening a Firestore batch", async () => {
+    await expect(createIdeaWithInitialVersion({
+      title: " ", idea: "Description", category: "AI", githubUrl: null, userId: "owner",
+      problemId: null, executionStatus: "Thinking", visibility: "public",
+      location: { lat: 10, lng: 20, city: "City", geohash: "abc" },
+    })).rejects.toThrow();
+    expect(mocks.writeBatch).not.toHaveBeenCalled();
+  });
+
   it("updates revised content and its numbered snapshot in one transaction", async () => {
     const set = vi.fn();
     const update = vi.fn();
@@ -68,6 +77,13 @@ describe("transitionIdeaToBuilding", () => {
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ path: "ideas/idea-1" }), expect.objectContaining({
       title: "V2", currentVersion: 2,
     }));
+  });
+
+  it("rejects invalid revisions before starting a transaction", async () => {
+    await expect(refineIdea("idea-1", "owner", {
+      title: "V2", idea: "New description", executionStatus: "invalid", githubUrl: null, changelog: "Update",
+    } as never)).rejects.toThrow();
+    expect(mocks.runTransaction).not.toHaveBeenCalled();
   });
 
   it("atomically stores the Building snapshot and updates parent version/status", async () => {

@@ -107,7 +107,7 @@ export default function Home() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const { getCountFromServer, doc, getDoc, updateDoc, increment, setDoc } = await import("firebase/firestore");
+        const { getCountFromServer, doc, getDoc, updateDoc, increment } = await import("firebase/firestore");
         const userCountSnap = await getCountFromServer(collection(db, "users"));
         setUserCount(userCountSnap.data().count);
         const statsRef = doc(db, "siteStats", "globals");
@@ -121,7 +121,7 @@ export default function Home() {
             sessionStorage.setItem(sessionKey, "true");
           }
         }
-      } catch (err) { 
+      } catch {
         // Silence permission errors for site stats
         console.warn("Analytics: Local scan only.");
       }
@@ -143,12 +143,12 @@ export default function Home() {
             await updateDoc(ideaRef, { views: increment(1) });
             setViewedIds(prev => new Set(prev).add(topIdea.id));
             setIdeas(prev => prev.map((item, idx) => idx === 0 ? { ...item, views: (item.views || 0) + 1 } : item));
-          } catch (err) { incrementingIds.current.delete(topIdea.id); }
+          } catch { incrementingIds.current.delete(topIdea.id); }
         };
         incrementView();
       }
     }
-  }, [loading, ideas[0]?.id, viewedIds]);
+  }, [loading, ideas, viewedIds]);
 
   const handleSwipe = async (dir: "left" | "right", idea: Idea) => {
     if (dir === "right" && user) {

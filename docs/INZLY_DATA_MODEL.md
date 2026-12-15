@@ -80,3 +80,25 @@ No Firestore indexes/deployment config was found; actual deployed index state is
 6. Add security emulator rules tests and required indexes before changing rules.
 
 No database migration was run or created in this audit.
+
+## 15 Dec 2026 cycle record
+
+- **DATA-01 | P1 | IN PROGRESS.** Root cause: canonical write contracts are implemented for idea lifecycle only; other collections still require policy-approved field ownership and legacy-shape discovery. Files changed: none in this cycle. Tests added: none. Verification: documentation/source review only. Dependencies: approved record contracts before expanding writes. No migration or historical record change was performed.
+- Intelligence API saved-analysis input schemas remain route-local and validate current request payloads; no historical Firestore migration or complete cross-collection contract expansion is claimed.
+
+## Current gate reconciliation — 15 Dec 2026
+
+- **CONTRACTS-01 | P1 | IN PROGRESS.** Files changed: this model, security gate report and setup guide; the problem create contract is recorded separately below. Tests added: 3 problem contract cases. Verification: source writer/readers inventory and current 49/49 local suite. The source establishes direct write fields for problems, profile updates, saved ideas, comments, questions, answers, requests, NDA rows, chats/messages and reports, but does not establish canonical vote/like ledger shape, confirmed legacy variants for every field, or trusted ownership-field policy. Dependencies: approved write-field ownership and confirmed legacy samples before broad compatibility validators are introduced. No migration or historical writes occurred.
+- Observed integrity gaps remain: saves use query-then-add; question/answer upvotes increment scalar counts; collaboration request creation has no uniqueness transaction; two approval surfaces update statuses; team membership/revocation is not represented as a canonical relationship; chat subscription is latest-100 rather than cursor pagination; account deletion policy remains unresolved.
+- **PROBLEM-CONTRACT-01 | P1 | TESTED.** Added a strict write schema for the source-observed problem create fields. `userId`, `status` and `createdAt` are injected outside the client-editable schema. A tolerant legacy read-shape validator records source-observed `sector`/`creatorId` aliases without changing historical data. Files: `src/lib/problemContracts.ts`, its tests and `src/app/create/page.tsx`. Tests: valid/invalid writes and legacy alias acceptance. Verification: fresh local test/type checks below. Rules remain NOT VERIFIED; this contract does not authorize a write.
+
+## Integrity design references — 15 Dec 2026
+
+- **INTEGRITY-DESIGN-01 | P1 | IN PROGRESS.** `INZLY_CORE_INTEGRITY_DESIGN.md` documents candidate deterministic saves, per-user vote ledgers, collaboration request uniqueness/approval, team membership/revocation, and message cursors. Existing schema, duplicate behavior, legacy handling, transaction, Rules and test cases are recorded per design. Files changed: design document only. Tests added: none. Verification: source-derived design review. Dependencies: explicit product/schema approval; no production-facing writer changed.
+
+## 15 Dec 2026 reconciliation
+
+- **D-02 — P0 — TESTED.** `src/lib/ideaLifecycle.ts` exports Zod-backed `ideaDraftSchema` and `ideaRevisionSchema`; create and refine parse inputs before any Firestore write operation. Status is limited to Thinking/Refining/Building/Launched, visibility to public/restricted/investor, and location coordinates/text are bounded. Compatibility readers and stored collection paths are unchanged. Tests cover invalid draft and revision rejection.
+- This is an initial canonical write contract for the Idea lifecycle only. It does not complete canonical schemas for all listed collections, validate reads, or establish Firebase Rules.
+- Existing records, including legacy version IDs, mixed timestamps, absent visibility, ownership aliases, reputation differences, and status variants, remain unmigrated and require sanitized non-production evidence before compatibility schemas or migration plans can be finalized.
+- The public profile query now filters non-owner portfolios to explicit `visibility == public`; legacy ideas with missing visibility are omitted from that public portfolio. Owner view still queries their complete portfolio. Firestore Rules remain the confidentiality boundary and are NOT VERIFIED.

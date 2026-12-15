@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { motion, useMotionValue, useTransform, animate, PanInfo } from "framer-motion";
 import { Button } from "./ui/button";
-import { X, Heart, Lock, ExternalLink } from "lucide-react";
+import { X, Heart, Lock } from "lucide-react";
 import { Github } from "@/components/icons";
 import Link from "next/link";
 
