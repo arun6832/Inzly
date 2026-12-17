@@ -5,10 +5,10 @@ import { collection, query, orderBy, getDocs, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import SwipeCard from "@/components/SwipeCard";
 import { useAuth } from "@/lib/AuthContext";
-import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import PublicLanding from "@/components/PublicLanding";
 import AppLoading from "@/components/AppLoading";
+import FeedEmptyState from "@/features/feed/components/FeedEmptyState";
 interface Idea {
   id: string;
   title: string;
@@ -322,23 +322,7 @@ export default function Home() {
             </div>
 
             <div className="inzly-feed-deck w-full max-w-[420px] relative flex items-center justify-center">
-              {ideas.length === 0 ? (
-                <div className="text-center space-y-6 bg-[#121218] border border-white/[0.04] rounded-[32px] p-10 shadow-xl w-full">
-                  <div className="w-24 h-24 bg-gradient-to-tr from-indigo-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-2 border border-white/[0.05]">
-                    <span className="text-4xl">🚀</span>
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-extrabold text-white mb-2">You&apos;re all caught up</h2>
-                    <p className="text-zinc-400 text-sm">We&apos;re out of fresh ideas for now. Check back later or add your own!</p>
-                  </div>
-                  <Button
-                    onClick={() => window.location.reload()}
-                    className="bg-white text-black hover:bg-zinc-200 rounded-full px-8 h-12 font-bold w-full transition-transform hover:scale-105"
-                  >
-                    Refresh Feed
-                  </Button>
-                </div>
-              ) : (
+              {ideas.length === 0 ? <FeedEmptyState /> : (
                 <div className="relative w-full h-[580px] sm:h-[640px] max-h-[75vh]">
                   {[...ideas].reverse().map((idea, index) => {
                     const realIndex = ideas.length - 1 - index;

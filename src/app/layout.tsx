@@ -21,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="antialiased hide-scrollbar" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body className={`${inter.className} min-h-screen flex flex-col bg-background text-foreground selection:bg-lime-200 hide-scrollbar`} suppressHydrationWarning>
+    <html lang="en" className="antialiased" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <body className={`${inter.className} min-h-screen flex flex-col bg-background text-foreground selection:bg-lime-200`} suppressHydrationWarning>
         <AuthProvider>
           <Navbar />
           <main className="flex-1 w-full relative flex flex-col">

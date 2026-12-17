@@ -188,7 +188,7 @@ export default function PreviewSwipeCard({ idea }: PreviewSwipeCardProps) {
                     </motion.div>
                 </>
 
-                <div className="flex-1 overflow-y-auto space-y-6 select-none hide-scrollbar relative z-10">
+                <div className="flex-1 overflow-y-auto space-y-6 select-none relative z-10">
                     <div className="flex items-center justify-between">
                         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
                             {idea.category}

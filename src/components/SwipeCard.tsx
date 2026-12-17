@@ -150,7 +150,7 @@ export default function SwipeCard({ idea, onSwipe, active, zIndex }: SwipeCardPr
                 </>
             )}
 
-            <div className="flex-1 overflow-y-auto space-y-6 select-none hide-scrollbar relative z-10">
+            <div className="flex-1 overflow-y-auto space-y-6 select-none relative z-10">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">

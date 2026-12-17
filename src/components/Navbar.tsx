@@ -1,239 +1,146 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { Heart, LayoutDashboard, LogOut, MapPin, Menu, MessageSquare, Rocket, Trophy, User, X } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
-import { Button } from "./ui/button";
-import GlobalSearch from "./GlobalSearch";
-import BrandMark from "./BrandMark";
-import { 
-    Menu, X, Rocket, MessageSquare, Heart, Trophy, LogOut, 
-    MapPin, ChevronDown, User, Settings, LayoutDashboard
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import BrandMark from "@/components/BrandMark";
+import GlobalSearch from "@/components/GlobalSearch";
+import PrimaryNavLinks from "@/components/layout/PrimaryNavLinks";
+import ProfileMenu from "@/components/layout/ProfileMenu";
+
+const navLinks = [
+  { href: "/dashboard", label: "Studio", icon: LayoutDashboard },
+  { href: "/map", label: "Map", icon: MapPin },
+  { href: "/leaderboard", label: "Rank", icon: Trophy },
+  { href: "/messages", label: "Chats", icon: MessageSquare },
+  { href: "/saved", label: "Saved", icon: Heart },
+];
 
 export default function Navbar() {
-    const { user, userData, signOut } = useAuth();
-    const [scrolled, setScrolled] = useState(false);
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-    const profileRef = useRef<HTMLDivElement>(null);
+  const { user, userData, signOut } = useAuth();
+  const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuPathname, setMobileMenuPathname] = useState<string | null>(null);
+  const [profileMenuPathname, setProfileMenuPathname] = useState<string | null>(null);
+  const mobileMenuOpen = pathname !== null && mobileMenuPathname === pathname;
+  const profileMenuOpen = pathname !== null && profileMenuPathname === pathname;
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 20);
-        window.addEventListener("scroll", handleScroll);
-        handleScroll();
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-    // Close on click outside profile menu
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-                setProfileMenuOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+  const closeMobileMenu = useCallback(() => setMobileMenuPathname(null), []);
+  const closeProfileMenu = useCallback(() => setProfileMenuPathname(null), []);
 
-    const closeMenu = () => setMobileMenuOpen(false);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMobileMenu();
+        mobileMenuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [closeMobileMenu, mobileMenuOpen]);
 
-    const initials = userData?.name
-        ? userData.name.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()
-        : (userData?.username?.[0] || "?").toUpperCase();
+  const username = userData?.username || "user";
+  const profileHref = `/user/${userData?.username || user?.uid}`;
+  const initials = userData?.name
+    ? userData.name.split(" ").map((word: string) => word[0]).slice(0, 2).join("").toUpperCase()
+    : (userData?.username?.[0] || "?").toUpperCase();
 
-    const isScrolled = scrolled;
+  return (
+    <nav aria-label="Inzly" className={`sticky top-0 z-[100] w-full transition-all duration-300 ${scrolled ? "bg-[#050507]/90 py-2 backdrop-blur-2xl" : "bg-transparent py-3"}`}>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-12 items-center justify-between sm:h-14">
+          <Link href="/" aria-label="Inzly home" onClick={closeMobileMenu} className="group flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-200">
+            <BrandMark className="h-10 w-10 rounded-[13px] transition-transform duration-300 group-hover:scale-105" />
+            <span className="hidden text-xl font-black tracking-tight text-white transition-colors group-hover:text-lime-200 sm:block">inzly</span>
+          </Link>
 
-    const navLinks = [
-        { href: "/dashboard", label: "Studio", icon: LayoutDashboard },
-        { href: "/map", label: "Map", icon: MapPin },
-        { href: "/leaderboard", label: "Rank", icon: Trophy },
-        { href: "/messages", label: "Chats", icon: MessageSquare },
-        { href: "/saved", label: "Saved", icon: Heart },
-    ];
+          {user && <PrimaryNavLinks items={navLinks} pathname={pathname} layout="desktop" />}
 
-    return (
-        <nav className={`w-full sticky top-0 z-[100] transition-all duration-500 ${
-            isScrolled 
-                ? "bg-[#050507]/90 backdrop-blur-2xl border-b border-white/[0.05] py-2" 
-                : "bg-transparent py-4"
-        }`}>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-between items-center h-12 sm:h-14">
-                    
-                    {/* --- LEFT: Logo --- */}
-                    <Link href="/" aria-label="Inzly home" className="flex items-center gap-3 group shrink-0" onClick={closeMenu}>
-                        <BrandMark className="h-10 w-10 rounded-[13px] transition-transform duration-300 group-hover:scale-105" />
-                        <span className="hidden sm:block text-xl font-black tracking-tight text-white group-hover:text-indigo-400 transition-colors">
-                            inzly
-                        </span>
-                    </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden w-40 md:block lg:w-48 xl:w-64"><GlobalSearch /></div>
+            <div className="md:hidden"><GlobalSearch /></div>
 
-                    {/* --- CENTER: Navigation Dock (Desktop) --- */}
-                    {user && (
-                        <div className="nav-dock hidden lg:flex items-center px-1.5 py-1 bg-white/[0.03] border border-white/[0.06] rounded-full backdrop-blur-md">
-                            {navLinks.map((link) => (
-                                <Link key={link.href} href={link.href}>
-                                    <button className="flex items-center gap-2 px-4 py-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-all group">
-                                        <link.icon className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">{link.label}</span>
-                                    </button>
-                                </Link>
-                            ))}
-                        </div>
-                    )}
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Link href="/create" className="hidden min-h-11 items-center rounded-full bg-white px-5 text-xs font-bold text-black transition-colors hover:bg-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200 sm:inline-flex">
+                  Post Idea
+                </Link>
+                <Link href="/create" aria-label="Post an idea" className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-lime-200 text-zinc-950 transition-colors hover:bg-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200 sm:hidden">
+                  <Rocket aria-hidden="true" className="h-4 w-4" />
+                </Link>
+                <ProfileMenu
+                  username={username}
+                  profileHref={profileHref}
+                  initials={initials}
+                  open={profileMenuOpen}
+                  onToggle={() => setProfileMenuPathname((current) => current === pathname ? null : pathname)}
+                  onClose={closeProfileMenu}
+                  onSignOut={() => { void signOut(); closeProfileMenu(); }}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link href="/login" className="hidden min-h-11 items-center rounded-full px-4 text-xs font-bold text-zinc-300 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200 sm:inline-flex">Log In</Link>
+                <Link href="/signup" className="inline-flex min-h-11 items-center rounded-full bg-lime-200 px-5 text-xs font-bold text-zinc-950 transition-colors hover:bg-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200">Join</Link>
+              </div>
+            )}
 
-                    {/* --- RIGHT: Actions --- */}
-                    <div className="flex items-center gap-2 sm:gap-4">
-                        
-                        {/* Search (Icon on mobile, Full on desktop) */}
-                        <div className="hidden md:block w-40 lg:w-48 xl:w-64">
-                            <GlobalSearch />
-                        </div>
-                        <div className="md:hidden">
-                             <GlobalSearch />
-                        </div>
+            <button
+              ref={mobileMenuButtonRef}
+              type="button"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls={mobileMenuOpen ? "mobile-navigation-panel" : undefined}
+              onClick={() => setMobileMenuPathname((current) => current === pathname ? null : pathname)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-200 transition-colors hover:bg-white/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200 lg:hidden"
+            >
+              {mobileMenuOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+      </div>
 
-                        {user ? (
-                            <div className="flex items-center gap-2">
-                                {/* Post Idea (Desktop) */}
-                                <Link href="/create" className="hidden sm:block">
-                                    <Button className="bg-white text-black hover:bg-zinc-200 rounded-full px-5 h-9 lg:h-10 text-xs font-bold shadow-lg shadow-white/5 transition-all hover:scale-[1.03]">
-                                        Post Idea
-                                    </Button>
-                                </Link>
-
-                                {/* Post Idea (Mobile Icon) */}
-                                <Link href="/create" className="sm:hidden" onClick={closeMenu}>
-                                    <Button size="icon" className="bg-white text-black rounded-lg w-9 h-9">
-                                        <Rocket className="w-4 h-4" />
-                                    </Button>
-                                </Link>
-
-                                {/* User Profile Dropdown */}
-                                <div className="relative" ref={profileRef}>
-                                    <button 
-                                        onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                                        className="flex items-center gap-2 p-1 pl-1 bg-white/[0.03] border border-white/[0.06] rounded-full hover:bg-white/[0.08] transition-all group"
-                                    >
-                                        <div className="navbar-avatar w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-[10px] font-black text-white shadow-inner">
-                                            {initials}
-                                        </div>
-                                        <ChevronDown className={`w-3.5 h-3.5 text-zinc-500 group-hover:text-white transition-transform ${profileMenuOpen ? 'rotate-180' : ''}`} />
-                                    </button>
-
-                                    {/* Dropdown Menu */}
-                                    <AnimatePresence>
-                                        {profileMenuOpen && (
-                                            <motion.div
-                                                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                                className="absolute right-0 mt-2 w-48 bg-[#0B0B0F]/95 border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden py-1 z-[110]"
-                                            >
-                                                <div className="px-4 py-3 border-b border-white/5 mb-1">
-                                                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-0.5">Signed in as</p>
-                                                    <p className="text-xs font-bold text-white truncate">@{userData?.username || 'user'}</p>
-                                                </div>
-                                                <Link href={`/user/${userData?.username || user?.uid}`} onClick={() => setProfileMenuOpen(false)}>
-                                                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-zinc-400 hover:text-white hover:bg-white/5 transition-colors">
-                                                        <User className="w-4 h-4" />
-                                                        Profile
-                                                    </button>
-                                                </Link>
-                                                <Link href="/settings" onClick={() => setProfileMenuOpen(false)}>
-                                                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-zinc-400 hover:text-white hover:bg-white/5 transition-colors">
-                                                        <Settings className="w-4 h-4" />
-                                                        Settings
-                                                    </button>
-                                                </Link>
-                                                <button 
-                                                    onClick={() => { signOut(); setProfileMenuOpen(false); }}
-                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-red-400/80 hover:text-red-400 hover:bg-red-500/5 transition-colors mt-1 border-t border-white/5"
-                                                >
-                                                    <LogOut className="w-4 h-4" />
-                                                    Log Out
-                                                </button>
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2">
-                                <Link href="/login" className="hidden sm:block">
-                                    <Button variant="ghost" className="text-zinc-400 hover:text-white rounded-full px-4 h-9 text-xs font-bold">
-                                        Log In
-                                    </Button>
-                                </Link>
-                                <Link href="/signup">
-                                    <Button className="bg-white text-black hover:bg-zinc-100 rounded-full px-5 h-9 text-xs font-bold transition-all">
-                                        Join
-                                    </Button>
-                                </Link>
-                            </div>
-                        )}
-
-                        {/* Mobile Menu Button */}
-                        <div className="lg:hidden">
-                            <button 
-                                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                                className="w-9 h-9 flex items-center justify-center rounded-full bg-white/[0.03] border border-white/[0.06] text-zinc-400"
-                            >
-                                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Mobile Menu Overlay */}
-            <AnimatePresence>
-                {mobileMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="lg:hidden absolute top-full left-0 w-full bg-[#050507]/98 border-b border-white/[0.05] shadow-2xl backdrop-blur-3xl overflow-hidden py-4 px-4 space-y-3 z-[90]"
-                    >
-                        {user ? (
-                            <div className="grid grid-cols-2 gap-3">
-                                {navLinks.map((link) => (
-                                    <Link key={link.href} href={link.href} onClick={closeMenu}>
-                                        <div className="flex flex-col items-center justify-center p-4 bg-white/[0.03] rounded-2xl border border-white/[0.05] text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-all">
-                                            <link.icon className="w-5 h-5 mb-2" />
-                                            <span className="text-[10px] font-black uppercase tracking-widest">{link.label}</span>
-                                        </div>
-                                    </Link>
-                                ))}
-                                <Link href={`/user/${userData?.username || user?.uid}`} onClick={closeMenu} className="col-span-2">
-                                    <div className="flex items-center gap-3 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl text-indigo-400">
-                                        <User className="w-5 h-5" />
-                                        <span className="text-xs font-black uppercase tracking-widest">My Account</span>
-                                    </div>
-                                </Link>
-                                <button 
-                                    onClick={() => { signOut(); closeMenu(); }}
-                                    className="col-span-2 flex items-center justify-center gap-3 p-3 bg-red-500/5 border border-red-500/10 rounded-2xl text-red-500/60"
-                                >
-                                    <LogOut className="w-5 h-5" />
-                                    <span className="text-xs font-black uppercase tracking-widest">Sign Out</span>
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="flex flex-col gap-3">
-                                <Link href="/signup" onClick={closeMenu}>
-                                    <Button className="w-full bg-white text-black h-12 rounded-xl font-black text-sm">Create Account</Button>
-                                </Link>
-                                <Link href="/login" onClick={closeMenu}>
-                                    <Button variant="ghost" className="w-full text-zinc-400 h-12 border border-white/5 rounded-xl font-bold">Log In</Button>
-                                </Link>
-                            </div>
-                        )}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </nav>
-    );
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            id="mobile-navigation-panel"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.16 }}
+            className="absolute left-0 top-full z-[90] w-full border-b border-white/[0.08] bg-[#0d1210]/[0.98] px-4 py-4 shadow-2xl backdrop-blur-2xl lg:hidden"
+          >
+            {user ? (
+              <div className="mx-auto max-w-7xl space-y-3">
+                <PrimaryNavLinks items={navLinks} pathname={pathname} layout="mobile" onNavigate={closeMobileMenu} />
+                <Link href={profileHref} onClick={closeMobileMenu} className="flex min-h-11 items-center gap-3 rounded-2xl border border-lime-200/15 bg-lime-200/[0.07] p-3 text-sm font-semibold text-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200">
+                  <User aria-hidden="true" className="h-5 w-5" /> My account
+                </Link>
+                <button type="button" onClick={() => { void signOut(); closeMobileMenu(); }} className="flex min-h-11 w-full items-center justify-center gap-3 rounded-2xl border border-red-400/15 bg-red-400/[0.05] p-3 text-sm font-semibold text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300">
+                  <LogOut aria-hidden="true" className="h-5 w-5" /> Sign out
+                </button>
+              </div>
+            ) : (
+              <div className="mx-auto flex max-w-7xl flex-col gap-3">
+                <Link href="/signup" onClick={closeMobileMenu} className="flex min-h-11 items-center justify-center rounded-xl bg-lime-200 px-4 text-sm font-bold text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200">Create account</Link>
+                <Link href="/login" onClick={closeMobileMenu} className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 px-4 text-sm font-semibold text-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-200">Log in</Link>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </nav>
+  );
 }
