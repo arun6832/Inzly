@@ -1,14 +1,14 @@
 # Inzly investor demo runbook
 
 **Target duration:** 5–7 minutes
-**Current readiness:** The authenticated live walkthrough is BLOCKED until a safe nonproduction environment and synthetic account are authorized and verified. Do not use the original worktree's environment file as a shortcut.
+**Current readiness:** NO-GO for the full walkthrough. The existing local Firebase project `inzly-3518e` was identified and the user authorized synthetic accounts and ideas. One synthetic signup, public idea creation, and basic Studio/dashboard view passed. Saved, detail, profile, login/logout, and the complete discovery flow remain unverified. See `INZLY_PHASE_2A_RELEASE_READINESS.md`.
 
 ## Before the meeting
 
-1. The operator must establish the explicitly authorized loopback emulator or staging environment described in `INZLY_NONPRODUCTION_ENVIRONMENT_REPORT.md` and verify the target identity without exposing secrets.
-2. Provision synthetic basic-user accounts and fictional public idea fixtures only in that environment. Keep credentials in the approved local secret store; never place them in this repository or screenshots.
-3. Confirm the browser is pointed at the authorized nonproduction app and no production endpoint is selected. If these checks cannot be completed, do not perform authenticated create/save/chat operations.
-4. Prepare a manually captured, clearly labeled fallback only after a safe environment exists. No recording or screenshot currently exists.
+1. Use only the existing local configuration for project `inzly-3518e`; do not switch projects or use production accounts. The project identity was confirmed without printing secrets.
+2. A synthetic signup and one public `[QA]` idea were verified in the authorized project. The synthetic credentials were not retained in this repository. Do not claim login/logout or Saved was verified.
+3. Avoid repeating the landing-page test until its automatic view increment is accounted for. The page may increment the first visible idea's view count; one existing idea may have received one increment during QA.
+4. No safe fallback recording exists. Screenshots on disk document only the login/signup form responsive review, not an end-to-end investor demo.
 
 ## Timed walkthrough after the gate is cleared
 
@@ -21,6 +21,12 @@
 | 3:30–4:30 | Return to discovery and save an idea | Show existing discover/save behavior, if verified. |
 | 4:30–5:30 | Open Saved and Studio/dashboard | Show saved item and the creator's own ideas/available activity. |
 | 5:30–7:00 | Close with status | State what was shown, what is controlled rollout, and what remains planned/unverified. |
+
+## Phase 2A verified steps
+
+- The login and signup screens rendered at 360, 390, 768, 1024, and 1440px; post-fix login and signup at 390px and 1440px were visually inspected.
+- A synthetic signup completed, a public `[QA]` idea was created and appeared in the feed, and Studio/dashboard showed one owned idea.
+- These checks do not verify public idea detail, creator profile, login/logout, Saved, or direct messaging. The full timed walkthrough remains NO-GO until those steps are verified within an authorized write scope.
 
 Skip any step that was not verified in the intended environment. Restricted/investor ideas, Catalyst, approvals, voting, moderation/appeals, uploads, deletion, and team-chat membership/revocation are out of scope. Direct chat is optional and should be omitted unless separately verified.
 

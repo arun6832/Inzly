@@ -44,7 +44,7 @@ export default function LoginPage() {
                 transition={{ duration: 0.5, ease: "easeOut" }}
                 className="w-full max-w-md relative z-10"
             >
-                <div className="bg-zinc-900/60 backdrop-blur-xl p-8 sm:p-10 rounded-3xl border border-white/10 shadow-2xl">
+                <div className="bg-white backdrop-blur-xl p-8 sm:p-10 rounded-3xl border border-zinc-200 shadow-2xl">
                     <div className="text-center mb-10">
                         <h2 className="text-4xl font-extrabold tracking-tight text-white mb-3">Welcome back</h2>
                         <p className="text-zinc-400">Enter your credentials to continue discovering great ideas.</p>
@@ -73,7 +73,7 @@ export default function LoginPage() {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
-                                        className="pl-10 h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
+                                        className="pl-10 h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
                                     />
                                 </div>
                             </div>
@@ -92,7 +92,7 @@ export default function LoginPage() {
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         required
-                                        className="pl-10 h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
+                                        className="pl-10 h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
                                     />
                                 </div>
                             </div>

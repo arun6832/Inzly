@@ -114,7 +114,7 @@ export default function SignupPage() {
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="text-center space-y-4 bg-zinc-900/60 backdrop-blur-xl p-10 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full"
+                    className="text-center space-y-4 bg-white backdrop-blur-xl p-10 rounded-3xl border border-zinc-200 shadow-2xl max-w-sm w-full"
                 >
                     <motion.div
                         initial={{ scale: 0 }}
@@ -144,7 +144,7 @@ export default function SignupPage() {
                 transition={{ duration: 0.5, ease: "easeOut" }}
                 className="w-full max-w-md relative z-10"
             >
-                <div className="bg-zinc-900/60 backdrop-blur-xl p-8 sm:p-10 rounded-3xl border border-white/10 shadow-2xl">
+                <div className="bg-white backdrop-blur-xl p-8 sm:p-10 rounded-3xl border border-zinc-200 shadow-2xl">
                     <div className="text-center mb-10">
                         <h2 className="text-4xl font-extrabold tracking-tight text-white mb-3">Join Inzly</h2>
                         <p className="text-zinc-400">Create an account to discover, save, and discuss startup ideas.</p>
@@ -173,7 +173,7 @@ export default function SignupPage() {
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         required
-                                        className="pl-10 h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
+                                        className="pl-10 h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
                                     />
                                 </div>
                             </div>
@@ -192,7 +192,7 @@ export default function SignupPage() {
                                         value={username}
                                         onChange={(e) => handleUsernameChange(e.target.value)}
                                         required
-                                        className={`pl-8 h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all ${usernameError ? 'border-red-500/50' : ''}`}
+                                        className={`pl-8 h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all ${usernameError ? 'border-red-500/50' : ''}`}
                                     />
                                 </div>
                                 {usernameError && <p className="text-[10px] text-red-500 ml-1 font-medium">{usernameError}</p>}
@@ -207,7 +207,7 @@ export default function SignupPage() {
                                         placeholder="Full-stack builder | Startup Enthusiast"
                                         value={bio}
                                         onChange={(e) => setBio(e.target.value)}
-                                        className="h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
+                                        className="h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
                                     />
                                 </div>
                             </div>
@@ -223,7 +223,7 @@ export default function SignupPage() {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
-                                        className="pl-10 h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
+                                        className="pl-10 h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
                                     />
                                 </div>
                             </div>
@@ -231,7 +231,7 @@ export default function SignupPage() {
                             <div className="space-y-2">
                                 <Label className="text-zinc-300 font-medium ml-1">Platform Role</Label>
                                 <Select value={mode} onValueChange={(val) => setMode(val || "explorer")}>
-                                    <SelectTrigger className="w-full h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all">
+                                    <SelectTrigger className="w-full h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all">
                                         <SelectValue placeholder="What are you looking for?" />
                                     </SelectTrigger>
                                     <SelectContent className="bg-zinc-900 border-zinc-800 text-white">
@@ -250,7 +250,7 @@ export default function SignupPage() {
                             <div className="space-y-2">
                                 <Label className="text-zinc-300 font-medium ml-1">Country</Label>
                                 <Select value={country} onValueChange={(val) => setCountry(val || "")}>
-                                    <SelectTrigger className="w-full h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all">
+                                    <SelectTrigger className="w-full h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all">
                                         <SelectValue placeholder="Select your country" />
                                     </SelectTrigger>
                                     <SelectContent className="bg-zinc-900 border-zinc-800 text-white max-h-[300px]">
@@ -280,7 +280,7 @@ export default function SignupPage() {
                                         onChange={(e) => setPassword(e.target.value)}
                                         required
                                         minLength={6}
-                                        className="pl-10 h-12 bg-zinc-950/50 border-zinc-800 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
+                                        className="pl-10 h-12 bg-white border-zinc-200 text-white rounded-xl focus-visible:ring-blue-500 focus-visible:border-blue-500 transition-all"
                                     />
                                 </div>
                             </div>
