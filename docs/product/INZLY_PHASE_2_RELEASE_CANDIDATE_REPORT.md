@@ -34,4 +34,4 @@ Dependency installation used `npm ci --ignore-scripts` from the committed lockfi
 
 ## Commit
 
-The exact final Phase 2 commit SHA and remote verification are recorded in `INZLY_PHASE_2_BRANCH_HANDOVER.md` and in the final handover summary.
+The release assessment and nine required deliverables were first committed at `ce8ae4b4a51a46ad151bfa04ff42e4ba98d01d26`. The current branch tip and remote push verification are recorded in `INZLY_PHASE_2_BRANCH_HANDOVER.md` and the final handover summary.

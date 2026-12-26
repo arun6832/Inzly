@@ -22,4 +22,4 @@ The original checkout was left in place and not edited, staged, stashed, or clea
 
 ## Phase 2 commits and push evidence
 
-Initial branch creation and push are verified above. Final Phase 2 commit and remote SHA will be appended after the scoped documentation work is committed and pushed. `developing`, `main`, the existing Phase 1.5 branch, and the existing Phase 1.5 backup are not Phase 2 targets.
+Initial branch creation and push are verified above. The nine scoped handover documents were committed as `ce8ae4b4a51a46ad151bfa04ff42e4ba98d01d26` (`docs(release): record investor demo scope and blockers`). The follow-up handover commit records the push verification for that documentation commit. The final branch tip is reported after remote verification. `developing`, `main`, the existing Phase 1.5 branch, and the existing Phase 1.5 backup are not Phase 2 targets.
